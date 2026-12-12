@@ -1,0 +1,336 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  MASTER
+}
+
+enum ProjectType {
+  HACKATHON
+  STARTUP
+  DIPLOMA
+  CONTEST
+  STUDY
+}
+
+enum ProjectStatus {
+  IDEA
+  IN_PROGRESS
+  DONE
+  EVOLVING
+  DEPLOYED
+}
+
+enum ResultKind {
+  WINNER_1
+  WINNER_2
+  WINNER_3
+  FINALIST
+  PARTICIPANT
+  DEFENDED
+  DEPLOYED
+}
+
+enum EventLevel {
+  LYCEUM
+  CITY
+  NATIONAL
+  INTERNATIONAL
+}
+
+enum TagKind {
+  KEYWORD
+  TECH
+}
+
+enum StudentRole {
+  CAPTAIN
+  DEVELOPER
+  DESIGNER
+  ANALYST
+  OTHER
+}
+
+enum LyceumStatus {
+  STUDYING
+  GRADUATE
+  EXPELLED
+  ACADEMIC_LEAVE
+}
+
+enum AfterStatus {
+  IN_LYCEUM
+  UNIVERSITY
+  COLLEGE
+  WORK_IN_FIELD
+  WORK_OTHER
+  OWN_BUSINESS
+  ARMY
+  ABROAD
+  UNKNOWN
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String?
+  role         Role     @default(MASTER)
+  blocked      Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  masterOf         ProjectMaster[]
+  createdProjects  Project[]                @relation("ProjectCreatedBy")
+  createdStudents  Student[]                @relation("StudentCreatedBy")
+  statusChanges    StudentStatusHistory[]
+  auditLogs        AuditLog[]
+  savedSelections  SavedSelection[]
+  drafts           ProjectDraft[]
+  invitesSent      Invite[]
+}
+
+model Invite {
+  id          String    @id @default(cuid())
+  token       String    @unique
+  email       String
+  name        String
+  role        Role      @default(MASTER)
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdById String
+  createdBy   User      @relation(fields: [createdById], references: [id])
+  createdAt   DateTime  @default(now())
+}
+
+model Topic {
+  id       String         @id @default(cuid())
+  name     String         @unique
+  synonyms String[]       @default([])
+  sort     Int            @default(0)
+  projects ProjectTopic[]
+}
+
+model Audience {
+  id       String            @id @default(cuid())
+  name     String            @unique
+  sort     Int               @default(0)
+  projects ProjectAudience[]
+}
+
+model ProductKind {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  sort     Int       @default(0)
+  projects Project[]
+}
+
+model Industry {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  hint     String?
+  sort     Int       @default(0)
+  projects Project[]
+}
+
+model AcademicYear {
+  id        String    @id @default(cuid())
+  label     String    @unique
+  startYear Int       @unique
+  projects  Project[]
+}
+
+model Event {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  organizer String?
+  date      DateTime?
+  city      String?
+  level     EventLevel @default(CITY)
+  url       String?
+  projects  Project[]
+}
+
+model Tag {
+  id       String       @id @default(cuid())
+  name     String
+  kind     TagKind
+  projects ProjectTag[]
+
+  @@unique([kind, name])
+}
+
+model Project {
+  id            String        @id @default(cuid())
+  title         String
+  summary       String
+  type          ProjectType
+  industryId    String?
+  industry      Industry?     @relation(fields: [industryId], references: [id])
+  productKindId String
+  productKind   ProductKind   @relation(fields: [productKindId], references: [id])
+  eventId       String?
+  event         Event?        @relation(fields: [eventId], references: [id])
+  resultKind    ResultKind?
+  resultText    String?
+  yearId        String
+  year          AcademicYear  @relation(fields: [yearId], references: [id])
+  status        ProjectStatus
+  isPublic      Boolean       @default(false)
+  links         String[]      @default([])
+  archivedAt    DateTime?
+  createdById   String
+  createdBy     User          @relation("ProjectCreatedBy", fields: [createdById], references: [id])
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  /// Собранный текст для поиска: название, описание, теги, тематики с синонимами, мероприятие, ФИО.
+  searchText    String        @default("")
+
+  topics    ProjectTopic[]
+  audiences ProjectAudience[]
+  tags      ProjectTag[]
+  masters   ProjectMaster[]
+  students  ProjectStudent[]
+  files     ProjectFile[]
+
+  @@index([archivedAt])
+}
+
+model ProjectTopic {
+  projectId String
+  topicId   String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  topic     Topic   @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, topicId])
+}
+
+model ProjectAudience {
+  projectId  String
+  audienceId String
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  audience   Audience @relation(fields: [audienceId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, audienceId])
+}
+
+model ProjectTag {
+  projectId String
+  tagId     String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, tagId])
+}
+
+model ProjectMaster {
+  projectId String
+  userId    String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User    @relation(fields: [userId], references: [id])
+
+  @@id([projectId, userId])
+}
+
+model ProjectStudent {
+  projectId String
+  studentId String
+  role      StudentRole @default(DEVELOPER)
+  project   Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  student   Student     @relation(fields: [studentId], references: [id])
+
+  @@id([projectId, studentId])
+}
+
+model ProjectFile {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  key       String
+  name      String
+  size      Int
+  mime      String
+  createdAt DateTime @default(now())
+}
+
+model Student {
+  id              String       @id @default(cuid())
+  lastName        String
+  firstName       String
+  middleName      String?
+  group           String
+  gradYear        Int
+  lyceumStatus    LyceumStatus @default(STUDYING)
+  afterStatus     AfterStatus  @default(IN_LYCEUM)
+  afterPlace      String?
+  statusUpdatedAt DateTime     @default(now())
+  phone           String?
+  telegram        String?
+  email           String?
+  consent         Boolean      @default(false)
+  consentDate     DateTime?
+  consentByParent Boolean      @default(false)
+  createdById     String?
+  createdBy       User?        @relation("StudentCreatedBy", fields: [createdById], references: [id])
+  createdAt       DateTime     @default(now())
+
+  projects ProjectStudent[]
+  history  StudentStatusHistory[]
+
+  @@index([lastName, firstName])
+}
+
+model StudentStatusHistory {
+  id           String       @id @default(cuid())
+  studentId    String
+  student      Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  lyceumStatus LyceumStatus
+  afterStatus  AfterStatus
+  afterPlace   String?
+  /// Дата, с которой действовал этот статус
+  validFrom    DateTime
+  /// Дата, когда статус сменился
+  changedAt    DateTime     @default(now())
+  changedById  String?
+  changedBy    User?        @relation(fields: [changedById], references: [id])
+}
+
+model AuditLog {
+  id       String   @id @default(cuid())
+  entity   String
+  entityId String
+  field    String
+  oldValue String?
+  newValue String?
+  userId   String?
+  user     User?    @relation(fields: [userId], references: [id])
+  at       DateTime @default(now())
+
+  @@index([entity, entityId])
+}
+
+model SavedSelection {
+  id          String   @id @default(cuid())
+  name        String
+  query       String
+  createdById String
+  createdBy   User     @relation(fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+}
+
+model ProjectDraft {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  projectId String?
+  data      Json
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, projectId])
+}

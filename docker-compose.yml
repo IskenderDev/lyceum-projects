@@ -1,0 +1,53 @@
+# Запуск на своём сервере: docker compose up -d --build
+# Приложение: http://localhost:3000
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lyceum
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lyceum}
+      POSTGRES_DB: lyceum
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lyceum"]
+      interval: 5s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://lyceum:${POSTGRES_PASSWORD:-lyceum}@db:5432/lyceum
+      STORAGE_DRIVER: local
+      STORAGE_DIR: /data/storage
+      AUTH_TRUST_HOST: "true"
+    ports:
+      - "3000:3000"
+    volumes:
+      - files:/data/storage
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Резервная копия раз в сутки, хранится 30 дней в томе files (папка backups)
+  backup:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://lyceum:${POSTGRES_PASSWORD:-lyceum}@db:5432/lyceum
+      STORAGE_DRIVER: local
+      STORAGE_DIR: /data/storage
+    volumes:
+      - files:/data/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["sh", "-c", "sleep 60; while true; do npm run backup; sleep 86400; done"]
+
+volumes:
+  pgdata:
+  files:

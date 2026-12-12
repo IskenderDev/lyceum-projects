@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-brand-50: #eef6ff;
+  --color-brand-100: #d9eaff;
+  --color-brand-600: #1f5fbf;
+  --color-brand-700: #184c99;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body { @apply bg-slate-50 text-slate-900 antialiased; }
+
+.btn { @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50; }
+.btn-primary { @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-brand-600 bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50; }
+.btn-danger { @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-600 bg-white px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50; }
+.input { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100; }
+.label { @apply mb-1 block text-sm font-medium text-slate-700; }
+.card { @apply rounded-xl border border-slate-200 bg-white p-4 shadow-sm; }
+.chip { @apply inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700; }
+.badge { @apply inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-700; }
+.err { @apply mt-1 text-sm text-red-700; }
+.muted { @apply text-sm text-slate-500; }
+h1 { @apply text-2xl font-semibold; }
+h2 { @apply text-lg font-semibold; }
+a.link { @apply text-brand-700 underline-offset-2 hover:underline; }
+
+/* ---------------- Печать ---------------- */
+.print-doc { color: #000; font-family: "Liberation Serif", "Times New Roman", serif; font-size: 11pt; line-height: 1.35; }
+.print-doc h1, .print-doc h2 { font-family: "Liberation Sans", Arial, sans-serif; color: #000; }
+.print-doc.portrait { max-width: 182mm; }
+.pcard { break-inside: avoid; page-break-inside: avoid; break-after: page; page-break-after: always; display: flex; flex-direction: column; min-height: 265mm; background: #fff; }
+.pcard:last-child { break-after: auto; page-break-after: auto; }
+.pcard-head { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1.5px solid #000; padding-bottom: 4px; font-size: 9.5pt; font-family: "Liberation Sans", Arial, sans-serif; }
+.pcard-title { font-size: 20pt; line-height: 1.15; margin: 10px 0 4px; font-weight: 700; }
+.pcard-sub { font-size: 11pt; color: #333; margin-bottom: 8px; }
+.pcard-fields { display: grid; grid-template-columns: 1fr; border-top: 1px solid #999; margin-bottom: 8px; }
+.pcard-fields > div { display: grid; grid-template-columns: 38mm 1fr; border-bottom: 1px solid #ddd; padding: 2px 0; }
+.pcard-fields dt { color: #444; }
+.pcard-fields dd { white-space: pre-line; overflow-wrap: anywhere; }
+.print-doc h2 { font-size: 12pt; font-weight: 700; margin: 8px 0 3px; }
+.pcard-desc { white-space: pre-line; text-align: justify; }
+.pcard-sign { margin-top: auto; padding-top: 18px; font-size: 11pt; }
+.ptable { width: 100%; border-collapse: collapse; font-size: 10pt; }
+.ptable th, .ptable td { border: 1px solid #555; padding: 3px 5px; vertical-align: top; text-align: left; white-space: pre-line; overflow-wrap: anywhere; }
+.ptable thead { display: table-header-group; }
+.ptable th { background: #eee; font-family: "Liberation Sans", Arial, sans-serif; }
+.ptable tr { break-inside: avoid; page-break-inside: avoid; }
+.ptable-main { font-size: 9pt; table-layout: fixed; }
+.ptable td.nowrap { white-space: nowrap; overflow-wrap: normal; }
+.pgroup td { background: #f3f3f3; font-weight: 700; font-family: "Liberation Sans", Arial, sans-serif; break-after: avoid; page-break-after: avoid; }
+.ptable-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; border-bottom: 1.5px solid #000; margin-bottom: 6px; padding-bottom: 4px; font-size: 10pt; }
+.ptable-head h1 { font-size: 15pt; font-weight: 700; }
+.ptable-lyceum { font-size: 9.5pt; }
+@media screen {
+  .pcard { border: 1px solid #ddd; padding: 12mm 14mm; margin-bottom: 16px; min-height: 0; }
+  .print-doc { background: #fff; padding: 8px; overflow-x: auto; }
+}
+@media print {
+  html, body { background: #fff !important; }
+  main { max-width: none !important; padding: 0 !important; margin: 0 !important; }
+  .pcard { min-height: 0; height: 271mm; overflow: hidden; }
+}
