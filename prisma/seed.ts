@@ -15,28 +15,24 @@ export const ACCOUNTS = {
 };
 
 const TOPICS: [string, string[]][] = [
-  ["Экология и охрана природы", ["экология", "природа", "окружающая среда", "мусор", "отходы", "переработка", "загрязнение", "климат", "чистый воздух"]],
-  ["Сельское хозяйство и животноводство", ["агро", "фермеры", "ферма", "животноводство", "скот", "урожай", "теплица", "полив", "пастбище", "растениеводство"]],
+  ["Экология и охрана природы", ["EcoTech", "экология", "природа", "окружающая среда", "мусор", "отходы", "переработка", "загрязнение", "климат", "чистый воздух"]],
+  ["Сельское хозяйство и животноводство", ["AgroTech", "агро", "фермеры", "ферма", "животноводство", "скот", "урожай", "теплица", "полив", "пастбище", "растениеводство"]],
   ["Инклюзия и доступная среда", ["ОВЗ", "инвалидность", "люди с инвалидностью", "слабовидящие", "слабослышащие", "доступная среда", "инклюзивное образование", "колясочники"]],
-  ["Здоровье и медицина", ["медицина", "здоровье", "больница", "врачи", "лекарства", "здоровый образ жизни"]],
-  ["Образование", ["обучение", "школа", "учёба", "уроки", "учебник", "педагоги"]],
+  ["Здоровье и медицина", ["HealthTech", "медицина", "здоровье", "больница", "врачи", "лекарства", "здоровый образ жизни"]],
+  ["Образование", ["EdTech", "обучение", "школа", "учёба", "уроки", "учебник", "педагоги"]],
   ["Культура, язык и история", ["культура", "кыргызский язык", "история", "музей", "традиции", "литература"]],
   ["Город и транспорт", ["город", "транспорт", "автобус", "пробки", "парковка", "дороги"]],
   ["Безопасность", ["безопасность", "кибербезопасность", "мошенничество", "защита данных"]],
-  ["Финансы и экономика", ["финансы", "деньги", "экономика", "бюджет", "финансовая грамотность"]],
+  ["Финансы и экономика", ["FinTech", "финансы", "деньги", "экономика", "бюджет", "финансовая грамотность"]],
   ["Туризм", ["туризм", "путешествия", "гиды", "туристы"]],
   ["Социальная помощь", ["волонтёры", "благотворительность", "пожилые", "социальная поддержка"]],
   ["Энергетика и ресурсосбережение", ["энергия", "электричество", "солнечные панели", "экономия воды", "энергосбережение"]],
   ["Спорт", ["спорт", "тренировки", "фитнес", "соревнования"]],
-  ["Государственные услуги", ["госуслуги", "госорганы", "документы", "справки"]],
+  ["Государственные услуги", ["GovTech", "госуслуги", "госорганы", "документы", "справки"]],
   ["Наука и исследования", ["наука", "исследование", "эксперимент", "научная работа"]],
 ];
 const AUDIENCES = ["Дети", "Школьники", "Студенты", "Педагоги", "Пенсионеры", "Люди с ОВЗ", "Фермеры", "Малый бизнес", "Госорганы", "Жители города", "Жители села"];
 const KINDS = ["Веб-сервис", "Мобильное приложение", "Telegram-бот", "Игра", "Устройство/IoT", "AI-сервис", "Сайт", "Исследование без продукта"];
-const INDUSTRIES: [string, string][] = [
-  ["EdTech", "образование"], ["EcoTech", "экология"], ["AgroTech", "сельское хозяйство"], ["HealthTech", "здоровье"],
-  ["FinTech", "финансы"], ["GovTech", "госуслуги"], ["GameDev", "игры"], ["Другое", ""],
-];
 const YEARS = [2022, 2023, 2024, 2025, 2026];
 
 type S = { key: string; last: string; first: string; middle?: string; group: string; grad: number; ly: LyceumStatus; after: AfterStatus; place?: string; phone?: string; tg?: string; email?: string; updated?: string; minor?: boolean };
@@ -62,7 +58,7 @@ const STUDENTS: S[] = [
 ];
 
 type P = {
-  title: string; summary: string; type: ProjectType; topics: string[]; aud: string[]; kind: string; ind?: string;
+  title: string; summary: string; type: ProjectType; topics: string[]; aud: string[]; kind: string;
   tech?: string[]; kw?: string[]; event?: string; result?: ResultKind; resultText?: string; year: number;
   status: ProjectStatus; master: "A" | "B" | "AB"; students: [string, StudentRole][]; links?: string[]; isPublic?: boolean; archived?: boolean;
 };
@@ -78,32 +74,32 @@ const EVENTS = [
 
 const PROJECTS: P[] = [
   // --- Сельское хозяйство (сценарии 1, 4, 14) ---
-  { title: "АгроРацион: помощник животновода", summary: "Мобильное приложение помогает фермеру рассчитать рацион и закупку кормов для скота на месяц вперёд. Учитывает вес животных, сезон и цены на местном рынке, напоминает о прививках.", type: "HACKATHON", topics: ["Сельское хозяйство и животноводство"], aud: ["Фермеры", "Жители села"], kind: "Мобильное приложение", ind: "AgroTech", tech: ["Flutter", "Firebase"], kw: ["коровы", "рацион"], event: "AgroHack KG", result: "WINNER_1", year: 2025, status: "EVOLVING", master: "A", students: [["emir", "CAPTAIN"], ["aida", "DEVELOPER"]], links: ["https://github.com/example/agroration"], isPublic: true },
-  { title: "Умное пастбище", summary: "GPS-ошейники и карта помогают пастухам следить за стадом крупного рогатого скота на летних пастбищах и не терять животных в горах.", type: "STARTUP", topics: ["Сельское хозяйство и животноводство"], aud: ["Фермеры"], kind: "Устройство/IoT", ind: "AgroTech", tech: ["Arduino", "LoRa", "React"], kw: ["КРС", "пастбище"], year: 2025, status: "IN_PROGRESS", master: "B", students: [["bekzat", "CAPTAIN"], ["dana", "DESIGNER"]] },
-  { title: "Теплица под контролем", summary: "Датчики влажности и температуры с автоматическим поливом. Фермер получает сообщения в Telegram, когда растениям не хватает воды.", type: "CONTEST", topics: ["Сельское хозяйство и животноводство", "Энергетика и ресурсосбережение"], aud: ["Фермеры", "Малый бизнес"], kind: "Telegram-бот", ind: "AgroTech", tech: ["Python", "ESP32"], kw: ["теплица", "полив"], event: "Республиканский конкурс IT-проектов «Жаш Инноватор»", result: "FINALIST", year: 2024, status: "DONE", master: "A", students: [["arsen", "CAPTAIN"], ["kamila", "ANALYST"]] },
-  { title: "Ветеринар онлайн", summary: "Сервис для сельских жителей: по фото и описанию симптомов подсказывает, когда корове или овце срочно нужен ветеринар, и показывает ближайших специалистов.", type: "DIPLOMA", topics: ["Сельское хозяйство и животноводство", "Здоровье и медицина"], aud: ["Фермеры", "Жители села"], kind: "AI-сервис", ind: "AgroTech", tech: ["Python", "FastAPI"], kw: ["коровы", "ветеринария"], result: "DEFENDED", resultText: "Оценка «отлично»", year: 2023, status: "DONE", master: "B", students: [["ruslan", "CAPTAIN"]] },
+  { title: "АгроРацион: помощник животновода", summary: "Мобильное приложение помогает фермеру рассчитать рацион и закупку кормов для скота на месяц вперёд. Учитывает вес животных, сезон и цены на местном рынке, напоминает о прививках.", type: "HACKATHON", topics: ["Сельское хозяйство и животноводство"], aud: ["Фермеры", "Жители села"], kind: "Мобильное приложение", tech: ["Flutter", "Firebase"], kw: ["коровы", "рацион"], event: "AgroHack KG", result: "WINNER_1", year: 2025, status: "EVOLVING", master: "A", students: [["emir", "CAPTAIN"], ["aida", "DEVELOPER"]], links: ["https://github.com/example/agroration"], isPublic: true },
+  { title: "Умное пастбище", summary: "GPS-ошейники и карта помогают пастухам следить за стадом крупного рогатого скота на летних пастбищах и не терять животных в горах.", type: "STARTUP", topics: ["Сельское хозяйство и животноводство"], aud: ["Фермеры"], kind: "Устройство/IoT", tech: ["Arduino", "LoRa", "React"], kw: ["КРС", "пастбище"], year: 2025, status: "IN_PROGRESS", master: "B", students: [["bekzat", "CAPTAIN"], ["dana", "DESIGNER"]] },
+  { title: "Теплица под контролем", summary: "Датчики влажности и температуры с автоматическим поливом. Фермер получает сообщения в Telegram, когда растениям не хватает воды.", type: "CONTEST", topics: ["Сельское хозяйство и животноводство", "Энергетика и ресурсосбережение"], aud: ["Фермеры", "Малый бизнес"], kind: "Telegram-бот", tech: ["Python", "ESP32"], kw: ["теплица", "полив"], event: "Республиканский конкурс IT-проектов «Жаш Инноватор»", result: "FINALIST", year: 2024, status: "DONE", master: "A", students: [["arsen", "CAPTAIN"], ["kamila", "ANALYST"]] },
+  { title: "Ветеринар онлайн", summary: "Сервис для сельских жителей: по фото и описанию симптомов подсказывает, когда корове или овце срочно нужен ветеринар, и показывает ближайших специалистов.", type: "DIPLOMA", topics: ["Сельское хозяйство и животноводство", "Здоровье и медицина"], aud: ["Фермеры", "Жители села"], kind: "AI-сервис", tech: ["Python", "FastAPI"], kw: ["коровы", "ветеринария"], result: "DEFENDED", resultText: "Оценка «отлично»", year: 2023, status: "DONE", master: "B", students: [["ruslan", "CAPTAIN"]] },
 
   // --- Инклюзия (сценарий 2) ---
-  { title: "Говорящий навигатор по лицею", summary: "Голосовой помощник ведёт по зданию лицея людей с нарушением зрения: метки у дверей и подсказки в телефоне.", type: "HACKATHON", topics: ["Инклюзия и доступная среда"], aud: ["Люди с ОВЗ", "Школьники"], kind: "Мобильное приложение", ind: "EdTech", tech: ["Kotlin", "BLE"], kw: ["навигация"], event: "Хакатон «Город для всех»", result: "WINNER_2", year: 2024, status: "DONE", master: "A", students: [["erlan", "CAPTAIN"], ["aliya", "DESIGNER"]], isPublic: true },
-  { title: "Аудиоучебник по истории", summary: "Озвученные параграфы учебника истории Кыргызстана с удобной навигацией голосом. Сделан по просьбе учителей для слабовидящих учеников и всех, кто лучше запоминает на слух.", type: "STUDY", topics: ["Образование", "Культура, язык и история"], aud: ["Школьники", "Педагоги"], kind: "Сайт", ind: "EdTech", tech: ["Next.js"], kw: ["аудиокнига"], year: 2025, status: "DONE", master: "B", students: [["zarina", "DEVELOPER"], ["daniyar", "OTHER"]] },
-  { title: "Пандус-карта Бишкека", summary: "Карта доступности кафе, аптек и остановок для колясочников. Жители сами отмечают, где есть пандус.", type: "STARTUP", topics: ["Инклюзия и доступная среда", "Город и транспорт"], aud: ["Люди с ОВЗ", "Жители города"], kind: "Веб-сервис", ind: "GovTech", tech: ["React", "Leaflet"], kw: ["пандус"], year: 2026, status: "IN_PROGRESS", master: "A", students: [["nazik", "CAPTAIN"], ["timur", "DEVELOPER"]] },
+  { title: "Говорящий навигатор по лицею", summary: "Голосовой помощник ведёт по зданию лицея людей с нарушением зрения: метки у дверей и подсказки в телефоне.", type: "HACKATHON", topics: ["Инклюзия и доступная среда"], aud: ["Люди с ОВЗ", "Школьники"], kind: "Мобильное приложение", tech: ["Kotlin", "BLE"], kw: ["навигация"], event: "Хакатон «Город для всех»", result: "WINNER_2", year: 2024, status: "DONE", master: "A", students: [["erlan", "CAPTAIN"], ["aliya", "DESIGNER"]], isPublic: true },
+  { title: "Аудиоучебник по истории", summary: "Озвученные параграфы учебника истории Кыргызстана с удобной навигацией голосом. Сделан по просьбе учителей для слабовидящих учеников и всех, кто лучше запоминает на слух.", type: "STUDY", topics: ["Образование", "Культура, язык и история"], aud: ["Школьники", "Педагоги"], kind: "Сайт", tech: ["Next.js"], kw: ["аудиокнига"], year: 2025, status: "DONE", master: "B", students: [["zarina", "DEVELOPER"], ["daniyar", "OTHER"]] },
+  { title: "Пандус-карта Бишкека", summary: "Карта доступности кафе, аптек и остановок для колясочников. Жители сами отмечают, где есть пандус.", type: "STARTUP", topics: ["Инклюзия и доступная среда", "Город и транспорт"], aud: ["Люди с ОВЗ", "Жители города"], kind: "Веб-сервис", tech: ["React", "Leaflet"], kw: ["пандус"], year: 2026, status: "IN_PROGRESS", master: "A", students: [["nazik", "CAPTAIN"], ["timur", "DEVELOPER"]] },
 
   // --- Экология (сценарии 3, 5) ---
-  { title: "Чистый двор", summary: "Бот принимает фото стихийных свалок, ставит точку на карте и передаёт заявку в коммунальную службу. Показывает, сколько мусора уже убрали.", type: "HACKATHON", topics: ["Экология и охрана природы"], aud: ["Жители города"], kind: "Telegram-бот", ind: "EcoTech", tech: ["Python", "aiogram"], kw: ["свалки"], event: "Эко-хакатон «Зелёный код»", result: "WINNER_1", year: 2025, status: "DEPLOYED", master: "A", students: [["emir", "DEVELOPER"], ["zarina", "CAPTAIN"]], isPublic: true },
-  { title: "ЭкоКвест для школьников", summary: "Игра, в которой дети сортируют отходы и узнают, что происходит с пластиком после переработки.", type: "HACKATHON", topics: ["Экология и охрана природы", "Образование"], aud: ["Дети", "Школьники"], kind: "Игра", ind: "GameDev", tech: ["Unity"], kw: ["сортировка"], event: "Central Asia Youth Hackathon", result: "PARTICIPANT", year: 2025, status: "DONE", master: "B", students: [["sezim", "DESIGNER"], ["daniyar", "DEVELOPER"]] },
-  { title: "Воздух Бишкека", summary: "Датчики качества воздуха на крышах школ и карта загрязнения в реальном времени. Предупреждает родителей в дни смога.", type: "HACKATHON", topics: ["Экология и охрана природы", "Здоровье и медицина"], aud: ["Жители города", "Дети"], kind: "Устройство/IoT", ind: "EcoTech", tech: ["Arduino", "Grafana"], kw: ["смог"], event: "Хакатон «Город для всех»", result: "FINALIST", year: 2024, status: "DONE", master: "A", students: [["arsen", "DEVELOPER"], ["meerim", "ANALYST"]] },
-  { title: "Зелёные баллы", summary: "Приложение начисляет баллы за сдачу вторсырья и обменивает их на скидки в местных магазинах.", type: "STARTUP", topics: ["Экология и охрана природы", "Финансы и экономика"], aud: ["Жители города", "Малый бизнес"], kind: "Мобильное приложение", ind: "EcoTech", tech: ["React Native"], kw: ["вторсырьё"], year: 2025, status: "IN_PROGRESS", master: "B", students: [["bekzat", "DEVELOPER"]] },
+  { title: "Чистый двор", summary: "Бот принимает фото стихийных свалок, ставит точку на карте и передаёт заявку в коммунальную службу. Показывает, сколько мусора уже убрали.", type: "HACKATHON", topics: ["Экология и охрана природы"], aud: ["Жители города"], kind: "Telegram-бот", tech: ["Python", "aiogram"], kw: ["свалки"], event: "Эко-хакатон «Зелёный код»", result: "WINNER_1", year: 2025, status: "DEPLOYED", master: "A", students: [["emir", "DEVELOPER"], ["zarina", "CAPTAIN"]], isPublic: true },
+  { title: "ЭкоКвест для школьников", summary: "Игра, в которой дети сортируют отходы и узнают, что происходит с пластиком после переработки.", type: "HACKATHON", topics: ["Экология и охрана природы", "Образование"], aud: ["Дети", "Школьники"], kind: "Игра", tech: ["Unity"], kw: ["сортировка"], event: "Central Asia Youth Hackathon", result: "PARTICIPANT", year: 2025, status: "DONE", master: "B", students: [["sezim", "DESIGNER"], ["daniyar", "DEVELOPER"]] },
+  { title: "Воздух Бишкека", summary: "Датчики качества воздуха на крышах школ и карта загрязнения в реальном времени. Предупреждает родителей в дни смога.", type: "HACKATHON", topics: ["Экология и охрана природы", "Здоровье и медицина"], aud: ["Жители города", "Дети"], kind: "Устройство/IoT", tech: ["Arduino", "Grafana"], kw: ["смог"], event: "Хакатон «Город для всех»", result: "FINALIST", year: 2024, status: "DONE", master: "A", students: [["arsen", "DEVELOPER"], ["meerim", "ANALYST"]] },
+  { title: "Зелёные баллы", summary: "Приложение начисляет баллы за сдачу вторсырья и обменивает их на скидки в местных магазинах.", type: "STARTUP", topics: ["Экология и охрана природы", "Финансы и экономика"], aud: ["Жители города", "Малый бизнес"], kind: "Мобильное приложение", tech: ["React Native"], kw: ["вторсырьё"], year: 2025, status: "IN_PROGRESS", master: "B", students: [["bekzat", "DEVELOPER"]] },
 
   // --- Прочие тематики ---
-  { title: "Финграмотность в кармане", summary: "Короткие уроки и тесты о личном бюджете, кредитах и мошенничестве для старшеклассников и пенсионеров.", type: "CONTEST", topics: ["Финансы и экономика", "Образование"], aud: ["Школьники", "Пенсионеры"], kind: "Мобильное приложение", ind: "FinTech", tech: ["Flutter"], kw: ["бюджет"], event: "Республиканский конкурс IT-проектов «Жаш Инноватор»", result: "WINNER_3", year: 2024, status: "DONE", master: "A", students: [["kamila", "CAPTAIN"]] },
-  { title: "Мой автобус", summary: "Показывает, где сейчас маршрутка и сколько ждать на остановке. Данные собирают сами пассажиры.", type: "HACKATHON", topics: ["Город и транспорт"], aud: ["Жители города", "Студенты"], kind: "Веб-сервис", ind: "GovTech", tech: ["Vue", "Node.js"], kw: ["маршрутки"], event: "Эко-хакатон «Зелёный код»", result: "PARTICIPANT", year: 2025, status: "IDEA", master: "B", students: [["timur", "CAPTAIN"]] },
-  { title: "Справка за 5 минут", summary: "Бот подсказывает, какие документы нужны для получения справки в госорганах, и заранее записывает в очередь.", type: "DIPLOMA", topics: ["Государственные услуги"], aud: ["Жители города", "Госорганы"], kind: "Telegram-бот", ind: "GovTech", tech: ["Python"], kw: ["очередь"], result: "DEFENDED", resultText: "Оценка «хорошо»", year: 2024, status: "DONE", master: "A", students: [["adilet", "CAPTAIN"]] },
-  { title: "Тропы Иссык-Куля", summary: "Путеводитель по пешим маршрутам с офлайн-картами и рассказами местных гидов на кыргызском и русском языках.", type: "STARTUP", topics: ["Туризм", "Культура, язык и история"], aud: ["Студенты", "Малый бизнес"], kind: "Мобильное приложение", ind: "Другое", tech: ["Flutter"], kw: ["маршруты"], year: 2023, status: "EVOLVING", master: "B", students: [["aliya", "CAPTAIN"], ["islam", "OTHER"]] },
-  { title: "Кибер-дозор", summary: "Тренажёр, который учит распознавать фишинговые письма и мошеннические звонки.", type: "CONTEST", topics: ["Безопасность"], aud: ["Пенсионеры", "Школьники"], kind: "Веб-сервис", ind: "Другое", tech: ["Django"], kw: ["фишинг"], event: "Лицейская научная конференция", result: "WINNER_1", year: 2025, status: "DONE", master: "A", students: [["dana", "CAPTAIN"], ["aida", "ANALYST"]] },
-  { title: "Солнце на крыше", summary: "Исследование: сколько электричества может дать солнечная панель на крыше лицея в разные месяцы.", type: "STUDY", topics: ["Энергетика и ресурсосбережение", "Наука и исследования"], aud: ["Педагоги", "Школьники"], kind: "Исследование без продукта", ind: "Другое", year: 2025, status: "DONE", master: "B", students: [["azamat", "ANALYST"]] },
-  { title: "Шаг за шагом", summary: "Шагомер-соревнование между классами, мотивирует больше двигаться на переменах.", type: "STUDY", topics: ["Спорт", "Здоровье и медицина"], aud: ["Школьники"], kind: "Мобильное приложение", ind: "HealthTech", tech: ["Swift"], year: 2026, status: "IDEA", master: "A", students: [["sezim", "CAPTAIN"]] },
-  { title: "Добрые соседи", summary: "Сервис, где волонтёры находят пожилых соседей, которым нужна помощь с покупками или лекарствами.", type: "HACKATHON", topics: ["Социальная помощь"], aud: ["Пенсионеры", "Жители города"], kind: "Веб-сервис", ind: "Другое", tech: ["Next.js", "PostgreSQL"], kw: ["волонтёры"], event: "Central Asia Youth Hackathon", result: "FINALIST", year: 2025, status: "IN_PROGRESS", master: "AB", students: [["nazik", "DEVELOPER"], ["islam", "CAPTAIN"]] },
-  { title: "Старый проект: школьный сайт", summary: "Первый сайт лицейского кружка программирования. Перенесён в архив, сайт больше не поддерживается.", type: "STUDY", topics: ["Образование"], aud: ["Школьники"], kind: "Сайт", ind: "EdTech", tech: ["HTML", "CSS"], year: 2022, status: "DONE", master: "B", students: [["erlan", "DEVELOPER"]], archived: true },
+  { title: "Финграмотность в кармане", summary: "Короткие уроки и тесты о личном бюджете, кредитах и мошенничестве для старшеклассников и пенсионеров.", type: "CONTEST", topics: ["Финансы и экономика", "Образование"], aud: ["Школьники", "Пенсионеры"], kind: "Мобильное приложение", tech: ["Flutter"], kw: ["бюджет"], event: "Республиканский конкурс IT-проектов «Жаш Инноватор»", result: "WINNER_3", year: 2024, status: "DONE", master: "A", students: [["kamila", "CAPTAIN"]] },
+  { title: "Мой автобус", summary: "Показывает, где сейчас маршрутка и сколько ждать на остановке. Данные собирают сами пассажиры.", type: "HACKATHON", topics: ["Город и транспорт"], aud: ["Жители города", "Студенты"], kind: "Веб-сервис", tech: ["Vue", "Node.js"], kw: ["маршрутки"], event: "Эко-хакатон «Зелёный код»", result: "PARTICIPANT", year: 2025, status: "IDEA", master: "B", students: [["timur", "CAPTAIN"]] },
+  { title: "Справка за 5 минут", summary: "Бот подсказывает, какие документы нужны для получения справки в госорганах, и заранее записывает в очередь.", type: "DIPLOMA", topics: ["Государственные услуги"], aud: ["Жители города", "Госорганы"], kind: "Telegram-бот", tech: ["Python"], kw: ["очередь"], result: "DEFENDED", resultText: "Оценка «хорошо»", year: 2024, status: "DONE", master: "A", students: [["adilet", "CAPTAIN"]] },
+  { title: "Тропы Иссык-Куля", summary: "Путеводитель по пешим маршрутам с офлайн-картами и рассказами местных гидов на кыргызском и русском языках.", type: "STARTUP", topics: ["Туризм", "Культура, язык и история"], aud: ["Студенты", "Малый бизнес"], kind: "Мобильное приложение", tech: ["Flutter"], kw: ["маршруты"], year: 2023, status: "EVOLVING", master: "B", students: [["aliya", "CAPTAIN"], ["islam", "OTHER"]] },
+  { title: "Кибер-дозор", summary: "Тренажёр, который учит распознавать фишинговые письма и мошеннические звонки.", type: "CONTEST", topics: ["Безопасность"], aud: ["Пенсионеры", "Школьники"], kind: "Веб-сервис", tech: ["Django"], kw: ["фишинг"], event: "Лицейская научная конференция", result: "WINNER_1", year: 2025, status: "DONE", master: "A", students: [["dana", "CAPTAIN"], ["aida", "ANALYST"]] },
+  { title: "Солнце на крыше", summary: "Исследование: сколько электричества может дать солнечная панель на крыше лицея в разные месяцы.", type: "STUDY", topics: ["Энергетика и ресурсосбережение", "Наука и исследования"], aud: ["Педагоги", "Школьники"], kind: "Исследование без продукта", year: 2025, status: "DONE", master: "B", students: [["azamat", "ANALYST"]] },
+  { title: "Шаг за шагом", summary: "Шагомер-соревнование между классами, мотивирует больше двигаться на переменах.", type: "STUDY", topics: ["Спорт", "Здоровье и медицина"], aud: ["Школьники"], kind: "Мобильное приложение", tech: ["Swift"], year: 2026, status: "IDEA", master: "A", students: [["sezim", "CAPTAIN"]] },
+  { title: "Добрые соседи", summary: "Сервис, где волонтёры находят пожилых соседей, которым нужна помощь с покупками или лекарствами.", type: "HACKATHON", topics: ["Социальная помощь"], aud: ["Пенсионеры", "Жители города"], kind: "Веб-сервис", tech: ["Next.js", "PostgreSQL"], kw: ["волонтёры"], event: "Central Asia Youth Hackathon", result: "FINALIST", year: 2025, status: "IN_PROGRESS", master: "AB", students: [["nazik", "DEVELOPER"], ["islam", "CAPTAIN"]] },
+  { title: "Старый проект: школьный сайт", summary: "Первый сайт лицейского кружка программирования. Перенесён в архив, сайт больше не поддерживается.", type: "STUDY", topics: ["Образование"], aud: ["Школьники"], kind: "Сайт", tech: ["HTML", "CSS"], year: 2022, status: "DONE", master: "B", students: [["erlan", "DEVELOPER"]], archived: true },
 ];
 
 async function main() {
@@ -114,7 +110,7 @@ async function main() {
     prisma.projectTag.deleteMany(), prisma.projectTopic.deleteMany(), prisma.projectAudience.deleteMany(),
     prisma.project.deleteMany(), prisma.studentStatusHistory.deleteMany(), prisma.student.deleteMany(),
     prisma.tag.deleteMany(), prisma.event.deleteMany(), prisma.academicYear.deleteMany(), prisma.topic.deleteMany(),
-    prisma.audience.deleteMany(), prisma.productKind.deleteMany(), prisma.industry.deleteMany(),
+    prisma.audience.deleteMany(), prisma.productKind.deleteMany(),
     prisma.invite.deleteMany(), prisma.user.deleteMany(),
   ]);
 
@@ -130,8 +126,6 @@ async function main() {
   for (const [i, name] of AUDIENCES.entries()) aud[name] = (await prisma.audience.create({ data: { name, sort: i } })).id;
   const kind: Record<string, string> = {};
   for (const [i, name] of KINDS.entries()) kind[name] = (await prisma.productKind.create({ data: { name, sort: i } })).id;
-  const ind: Record<string, string> = {};
-  for (const [i, [name, hint]] of INDUSTRIES.entries()) ind[name] = (await prisma.industry.create({ data: { name, hint, sort: i } })).id;
   const year: Record<number, string> = {};
   for (const y of YEARS) year[y] = (await prisma.academicYear.create({ data: { startYear: y, label: `${y}–${y + 1}` } })).id;
   const ev: Record<string, string> = {};
@@ -170,7 +164,7 @@ async function main() {
     await prisma.project.create({
       data: {
         title: p.title, summary: p.summary, type: p.type, status: p.status, isPublic: !!p.isPublic, links: p.links ?? [],
-        productKindId: kind[p.kind], industryId: p.ind ? ind[p.ind] : null, eventId: p.event ? ev[p.event] : null,
+        productKindId: kind[p.kind], eventId: p.event ? ev[p.event] : null,
         resultKind: p.result, resultText: p.resultText, yearId: year[p.year], createdById: masters[0],
         archivedAt: p.archived ? new Date("2025-06-01") : null, createdAt: new Date(t),
         topics: { create: p.topics.map((n) => ({ topicId: topic[n] })) },

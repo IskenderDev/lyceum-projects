@@ -5,7 +5,7 @@ import { fullName } from "@/lib/labels";
 
 export function emptyForm(viewer: Viewer): ProjectFormData {
   return {
-    title: "", summary: "", type: "", productKindId: "", industryId: "", eventId: "", resultKind: "", resultText: "",
+    title: "", summary: "", type: "", productKindId: "", eventId: "", resultKind: "", resultText: "",
     yearId: "", status: "", isPublic: false, links: [], topicIds: [], audienceIds: [], keywords: [], technologies: [],
     masterIds: [viewer.id], students: [],
   };
@@ -22,7 +22,7 @@ export async function formFromProject(id: string): Promise<ProjectFormData | nul
   });
   if (!p) return null;
   return {
-    title: p.title, summary: p.summary, type: p.type, productKindId: p.productKindId, industryId: p.industryId ?? "",
+    title: p.title, summary: p.summary, type: p.type, productKindId: p.productKindId,
     eventId: p.eventId ?? "", resultKind: p.resultKind ?? "", resultText: p.resultText ?? "", yearId: p.yearId,
     status: p.status, isPublic: p.isPublic, links: p.links,
     topicIds: p.topics.map((t) => t.topicId), audienceIds: p.audiences.map((a) => a.audienceId),

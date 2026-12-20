@@ -131,14 +131,6 @@ model ProductKind {
   projects Project[]
 }
 
-model Industry {
-  id       String    @id @default(cuid())
-  name     String    @unique
-  hint     String?
-  sort     Int       @default(0)
-  projects Project[]
-}
-
 model AcademicYear {
   id        String    @id @default(cuid())
   label     String    @unique
@@ -171,8 +163,6 @@ model Project {
   title         String
   summary       String
   type          ProjectType
-  industryId    String?
-  industry      Industry?     @relation(fields: [industryId], references: [id])
   productKindId String
   productKind   ProductKind   @relation(fields: [productKindId], references: [id])
   eventId       String?

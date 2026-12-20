@@ -6,7 +6,7 @@ import { saveSimple, saveTopic, mergeTopics, mergeTags, renameTag, deleteUnusedT
 
 export const dynamic = "force-dynamic";
 
-function SimpleList({ title, kind, items }: { title: string; kind: string; items: { id: string; name: string; hint?: string | null; n: number }[] }) {
+function SimpleList({ title, kind, items }: { title: string; kind: string; items: { id: string; name: string; n: number }[] }) {
   return (
     <details className="card">
       <summary className="cursor-pointer font-semibold">{title} ({items.length})</summary>
@@ -17,7 +17,6 @@ function SimpleList({ title, kind, items }: { title: string; kind: string; items
               <input type="hidden" name="kind" value={kind} />
               <input type="hidden" name="id" value={i.id} />
               <input name="name" defaultValue={i.name} className="input max-w-xs" />
-              {kind === "industry" && <input name="hint" defaultValue={i.hint ?? ""} className="input max-w-xs" placeholder="Подсказка простыми словами" />}
               <button className="btn">Сохранить</button>
               <span className="self-center text-sm text-slate-500">в проектах: {i.n}</span>
             </form>
@@ -27,7 +26,6 @@ function SimpleList({ title, kind, items }: { title: string; kind: string; items
       <form action={saveSimple} className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
         <input type="hidden" name="kind" value={kind} />
         <input name="name" className="input max-w-xs" placeholder="Новое значение" />
-        {kind === "industry" && <input name="hint" className="input max-w-xs" placeholder="Подсказка" />}
         <button className="btn-primary">Добавить</button>
       </form>
     </details>
@@ -37,11 +35,10 @@ function SimpleList({ title, kind, items }: { title: string; kind: string; items
 export default async function DictionariesPage({ searchParams }: { searchParams: Promise<{ msg?: string }> }) {
   await requireAdmin();
   const sp = await searchParams;
-  const [topics, audiences, kinds, industries, events, years, tags] = await Promise.all([
+  const [topics, audiences, kinds, events, years, tags] = await Promise.all([
     prisma.topic.findMany({ orderBy: [{ sort: "asc" }, { name: "asc" }], include: { _count: { select: { projects: true } } } }),
     prisma.audience.findMany({ orderBy: [{ sort: "asc" }, { name: "asc" }], include: { _count: { select: { projects: true } } } }),
     prisma.productKind.findMany({ orderBy: [{ sort: "asc" }, { name: "asc" }], include: { _count: { select: { projects: true } } } }),
-    prisma.industry.findMany({ orderBy: [{ sort: "asc" }, { name: "asc" }], include: { _count: { select: { projects: true } } } }),
     prisma.event.findMany({ orderBy: [{ date: "desc" }], include: { _count: { select: { projects: true } } } }),
     prisma.academicYear.findMany({ orderBy: { startYear: "desc" }, include: { _count: { select: { projects: true } } } }),
     prisma.tag.findMany({ orderBy: [{ kind: "asc" }, { name: "asc" }], include: { _count: { select: { projects: true } } } }),
@@ -124,7 +121,6 @@ export default async function DictionariesPage({ searchParams }: { searchParams:
 
       <SimpleList title="Для кого (аудитории)" kind="audience" items={audiences.map((a) => ({ id: a.id, name: a.name, n: a._count.projects }))} />
       <SimpleList title="Виды продукта" kind="productKind" items={kinds.map((a) => ({ id: a.id, name: a.name, n: a._count.projects }))} />
-      <SimpleList title="Отрасли" kind="industry" items={industries.map((a) => ({ id: a.id, name: a.name, hint: a.hint, n: a._count.projects }))} />
 
       <details className="card">
         <summary className="cursor-pointer font-semibold">Мероприятия ({events.length})</summary>

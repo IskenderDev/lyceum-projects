@@ -31,7 +31,6 @@ export type ProjectFormData = {
   summary: string;
   type: ProjectType | "";
   productKindId: string;
-  industryId: string;
   eventId: string;
   resultKind: ResultKind | "";
   resultText: string;
@@ -143,7 +142,6 @@ export async function saveProject(projectId: string | null, d: ProjectFormData):
     summary: d.summary.trim(),
     type: d.type as ProjectType,
     productKindId: d.productKindId,
-    industryId: d.industryId || null,
     eventId: d.eventId || null,
     resultKind: (d.resultKind || null) as ResultKind | null,
     resultText: norm(d.resultText) || null,
@@ -158,12 +156,12 @@ export async function saveProject(projectId: string | null, d: ProjectFormData):
       where: { id },
       include: {
         topics: { include: { topic: true } }, audiences: { include: { audience: true } }, tags: { include: { tag: true } },
-        masters: { include: { user: true } }, students: { include: { student: true } }, event: true, year: true, productKind: true, industry: true,
+        masters: { include: { user: true } }, students: { include: { student: true } }, event: true, year: true, productKind: true,
       },
     });
     return {
       title: p.title, summary: p.summary, type: p.type, status: p.status, resultKind: p.resultKind, resultText: p.resultText,
-      isPublic: p.isPublic ? "да" : "нет", links: p.links, event: p.event?.name, year: p.year.label, productKind: p.productKind.name, industry: p.industry?.name,
+      isPublic: p.isPublic ? "да" : "нет", links: p.links, event: p.event?.name, year: p.year.label, productKind: p.productKind.name,
       topics: p.topics.map((t) => t.topic.name).sort(), audiences: p.audiences.map((a) => a.audience.name).sort(),
       keywords: p.tags.filter((t) => t.tag.kind === "KEYWORD").map((t) => t.tag.name).sort(),
       technologies: p.tags.filter((t) => t.tag.kind === "TECH").map((t) => t.tag.name).sort(),

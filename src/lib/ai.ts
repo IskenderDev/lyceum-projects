@@ -29,7 +29,6 @@ export async function buildAiCards(rows: IndexRow[]): Promise<{ cards: AiCard[];
       audiences: { select: { audience: { select: { name: true } } } },
       tags: { select: { tag: { select: { name: true } } } },
       productKind: { select: { name: true } },
-      industry: { select: { name: true } },
     },
   });
   const idByN = new Map<number, string>();
@@ -44,7 +43,6 @@ export async function buildAiCards(rows: IndexRow[]): Promise<{ cards: AiCard[];
         ...p.audiences.map((a) => `для: ${a.audience.name}`),
         ...p.tags.map((t) => t.tag.name),
         p.productKind.name,
-        p.industry?.name ?? "",
       ].filter(Boolean),
     };
   });

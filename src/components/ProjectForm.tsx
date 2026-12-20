@@ -317,14 +317,7 @@ export default function ProjectForm({ projectId, initial, draft, dict, aiEnabled
                 <label className="label" htmlFor="resultText">Результат подробнее</label>
                 <input id="resultText" className="input" value={d.resultText} onChange={(e) => set("resultText", e.target.value)} placeholder="Например: оценка «отлично»" />
               </div>
-              <div>
-                <label className="label" htmlFor="ind">Отрасль (если привыкли к этим словам)</label>
-                <select id="ind" className="input" value={d.industryId} onChange={(e) => set("industryId", e.target.value)}>
-                  <option value="">— не выбрано —</option>
-                  {dict.industries.map((i) => <option key={i.id} value={i.id}>{i.name}{i.hint ? ` — ${i.hint}` : ""}</option>)}
-                </select>
-              </div>
-              <div className="flex items-end">
+              <div className="flex items-end sm:col-span-2">
                 <label className="flex items-center gap-2 text-sm">
                   <input type="checkbox" checked={d.isPublic} onChange={(e) => set("isPublic", e.target.checked)} />
                   Можно показывать в открытом каталоге

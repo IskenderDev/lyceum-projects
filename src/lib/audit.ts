@@ -29,7 +29,6 @@ export const FIELD_LABEL: Record<string, string> = {
   type: "Тип",
   topics: "Тематики",
   audiences: "Для кого",
-  industry: "Отрасль",
   productKind: "Вид продукта",
   technologies: "Технологии",
   keywords: "Ключевые слова",

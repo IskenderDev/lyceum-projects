@@ -60,14 +60,14 @@ export async function revokeInvite(f: FormData) {
 
 /* ---------------- Справочники ---------------- */
 
-type Simple = "audience" | "productKind" | "industry";
+type Simple = "audience" | "productKind";
 const simpleModel = (k: Simple) =>
-  ({ audience: prisma.audience, productKind: prisma.productKind, industry: prisma.industry })[k] as unknown as {
-    create: (a: { data: { name: string; hint?: string | null } }) => Promise<unknown>;
-    update: (a: { where: { id: string }; data: { name: string; hint?: string | null } }) => Promise<unknown>;
+  ({ audience: prisma.audience, productKind: prisma.productKind })[k] as unknown as {
+    create: (a: { data: { name: string } }) => Promise<unknown>;
+    update: (a: { where: { id: string }; data: { name: string } }) => Promise<unknown>;
   };
 
-const SIMPLE_KINDS: Simple[] = ["audience", "productKind", "industry"];
+const SIMPLE_KINDS: Simple[] = ["audience", "productKind"];
 const D = "/admin/dictionaries";
 
 async function allProjectIdsUsing(where: object) {
@@ -80,16 +80,15 @@ export async function saveSimple(f: FormData) {
   if (!SIMPLE_KINDS.includes(kind)) return;
   const id = str(f, "id");
   const name = str(f, "name");
-  const hint = kind === "industry" ? str(f, "hint") || null : undefined;
   if (!name) back(D, "Название не может быть пустым.");
   try {
-    if (id) await simpleModel(kind).update({ where: { id }, data: { name, ...(hint !== undefined ? { hint } : {}) } });
-    else await simpleModel(kind).create({ data: { name, ...(hint !== undefined ? { hint } : {}) } });
+    if (id) await simpleModel(kind).update({ where: { id }, data: { name } });
+    else await simpleModel(kind).create({ data: { name } });
   } catch {
     back(D, `«${name}» уже есть в справочнике.`);
   }
   await audit("dictionary", kind, id ? "изменение" : "добавление", null, name, v.id);
-  const field = kind === "audience" ? { audiences: { some: { audienceId: id } } } : kind === "productKind" ? { productKindId: id } : { industryId: id };
+  const field = kind === "audience" ? { audiences: { some: { audienceId: id } } } : { productKindId: id };
   if (id) await rebuildSearchText(await allProjectIdsUsing(field));
   revalidatePath(D);
   back(D, "Сохранено.");

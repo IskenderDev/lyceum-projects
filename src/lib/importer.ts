@@ -15,6 +15,7 @@ export type ImportStudent = {
 };
 export type ImportProject = {
   title: string; summary: string; type: string; topics: string[]; audiences: string[]; productKind: string;
+  /** Устаревшее поле из старых файлов: значение становится ключевым словом. */
   industry?: string; event?: string; result?: string; resultText?: string; year: string; status: string;
   keywords?: string[]; technologies?: string[]; links?: string[]; isPublic?: boolean; masters?: string[]; students?: ImportStudent[];
 };
@@ -40,7 +41,7 @@ const list = (v: unknown): string[] =>
 export async function importProjects(items: ImportProject[], adminId: string): Promise<ImportReport> {
   const report: ImportReport = { created: 0, errors: [], warnings: [], addedToDictionaries: [] };
   const findOrCreate = async (
-    model: "topic" | "audience" | "productKind" | "industry" | "event",
+    model: "topic" | "audience" | "productKind" | "event",
     name: string,
   ): Promise<string> => {
     const m = prisma[model] as unknown as {
@@ -90,7 +91,6 @@ export async function importProjects(items: ImportProject[], adminId: string): P
         title: String(p.title ?? ""), summary: String(p.summary ?? ""),
         type: fromLabel(projectTypeLabel, p.type) as ProjectFormData["type"],
         productKindId: p.productKind ? await findOrCreate("productKind", p.productKind) : "",
-        industryId: p.industry ? await findOrCreate("industry", p.industry) : "",
         eventId: p.event ? await findOrCreate("event", p.event) : "",
         resultKind: pick(resultKindLabel, p.result, "Результат", "") as ProjectFormData["resultKind"],
         resultText: p.resultText ?? "",
@@ -100,7 +100,7 @@ export async function importProjects(items: ImportProject[], adminId: string): P
         links: list(p.links),
         topicIds: await Promise.all(list(p.topics).map((t) => findOrCreate("topic", t))),
         audienceIds: await Promise.all(list(p.audiences).map((t) => findOrCreate("audience", t))),
-        keywords: list(p.keywords), technologies: list(p.technologies),
+        keywords: [...list(p.keywords), ...list(p.industry)], technologies: list(p.technologies),
         masterIds: masterIds.length ? masterIds : [adminId],
         students,
       };
@@ -121,7 +121,7 @@ export async function importProjects(items: ImportProject[], adminId: string): P
 
 export const EXCEL_COLUMNS = [
   ["title", "Название"], ["summary", "Описание"], ["type", "Тип"], ["topics", "Тематики (через запятую)"], ["audiences", "Для кого (через запятую)"],
-  ["productKind", "Вид продукта"], ["industry", "Отрасль"], ["event", "Мероприятие"], ["result", "Результат"], ["resultText", "Результат подробнее"],
+  ["productKind", "Вид продукта"], ["event", "Мероприятие"], ["result", "Результат"], ["resultText", "Результат подробнее"],
   ["year", "Учебный год"], ["status", "Статус"], ["keywords", "Ключевые слова"], ["technologies", "Технологии"], ["links", "Ссылки"],
   ["masters", "Мастера (почта)"], ["students", "Студенты: Фамилия Имя Отчество; группа; год выпуска; роль; согласие (да/нет) — каждый с новой строки"],
 ] as const;

@@ -4,7 +4,10 @@ import "./globals.css";
 import { getViewer } from "@/lib/access";
 import { signOut } from "@/lib/auth";
 
-export const metadata: Metadata = { title: "Проекты студентов лицея" };
+export const metadata: Metadata = {
+  title: { default: "Мастерская 99", template: "%s · Мастерская 99" },
+  description: "Реестр студенческих проектов Лицея ИТ № 99",
+};
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -15,7 +18,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {viewer && (
           <header className="border-b border-slate-200 bg-white print:hidden">
             <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-              <Link href="/" className="text-base font-semibold text-brand-700">Проекты лицея</Link>
+              <Link href="/" className="text-base font-semibold text-brand-700">Мастерская 99</Link>
               <nav className="flex flex-wrap gap-3 text-sm">
                 <Link href="/" className="hover:text-brand-700">Проекты</Link>
                 <Link href="/students" className="hover:text-brand-700">Студенты</Link>

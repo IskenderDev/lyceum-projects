@@ -87,7 +87,6 @@ export function cardFields(p: FullProject): [string, string][] {
   const rows: [string, string][] = [
     ["Для кого", p.audiences.map((a) => a.name).join(", ")],
     ["Вид продукта", p.productKind.name],
-    ["Отрасль", p.industry?.name ?? ""],
     ["Мероприятие", eventLine(p)],
     ["Результат", resultLine(p)],
     ["Статус", projectStatusLabel[p.status]],

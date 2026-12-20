@@ -4,7 +4,7 @@ import { invalidateVocabulary } from "@/lib/search";
 
 /**
  * Пересобирает текст для поиска у проектов: название, описание, теги, тематики с синонимами,
- * аудитория, мероприятие, вид продукта, отрасль, ФИО студентов и мастеров.
+ * аудитория, мероприятие, вид продукта, ФИО студентов и мастеров.
  * Вызывается при сохранении проекта и при изменении справочников, студентов и тегов.
  */
 export async function rebuildSearchText(projectIds?: string[]) {
@@ -18,7 +18,6 @@ export async function rebuildSearchText(projectIds?: string[]) {
       students: { include: { student: true } },
       event: true,
       productKind: true,
-      industry: true,
     },
   });
   for (const p of projects) {
@@ -30,7 +29,6 @@ export async function rebuildSearchText(projectIds?: string[]) {
       ...p.audiences.map((a) => a.audience.name),
       p.event?.name ?? "",
       p.productKind.name,
-      p.industry?.name ?? "",
       p.resultText ?? "",
       ...p.students.map((s) => fullName(s.student)),
       ...p.masters.map((m) => m.user.name),

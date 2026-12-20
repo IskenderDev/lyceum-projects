@@ -34,7 +34,7 @@ function qs(p: Partial<SearchParams>) {
   const u = new URLSearchParams();
   if (p.q) u.set("q", p.q);
   if (p.ai) u.set("ai", "1");
-  for (const k of ["topic", "aud", "type", "kind", "ind", "event", "level", "result", "master", "st", "status"] as MultiKey[])
+  for (const k of ["topic", "aud", "type", "kind", "event", "level", "result", "master", "st", "status"] as MultiKey[])
     for (const v of p[k] ?? []) u.append(k, v);
   if (p.yfrom) u.set("yfrom", String(p.yfrom));
   if (p.yto) u.set("yto", String(p.yto));
@@ -73,7 +73,6 @@ export default function ProjectsBrowser(props: Props) {
       topic: Object.fromEntries(dict.topics.map((t) => [t.id, t.name])),
       aud: Object.fromEntries(dict.audiences.map((t) => [t.id, t.name])),
       kind: Object.fromEntries(dict.kinds.map((t) => [t.id, t.name])),
-      ind: Object.fromEntries(dict.industries.map((t) => [t.id, t.name])),
       event: Object.fromEntries(dict.events.map((t) => [t.id, t.name])),
       master: Object.fromEntries(dict.masters.map((t) => [t.id, t.name])),
       type: projectTypeLabel,
@@ -86,10 +85,17 @@ export default function ProjectsBrowser(props: Props) {
   }, [dict]);
 
   const groupTitle: Record<MultiKey, string> = {
-    topic: "Тематика", aud: "Для кого", type: "Тип проекта", kind: "Вид продукта", ind: "Отрасль",
+    topic: "Тематика", aud: "Для кого", type: "Тип проекта", kind: "Вид продукта",
     event: "Мероприятие", level: "Уровень мероприятия", result: "Результат", master: "Мастер",
     st: "Студенты", status: "Статус проекта",
   };
+
+  // Короткие подсказки к главным фильтрам: чем одна группа отличается от другой.
+  const groupHint: Partial<Record<MultiKey, string>> = {
+    topic: "о чём проект", aud: "кому он помогает", type: "где и как делали", kind: "что получилось в итоге",
+  };
+  const MORE_KEYS: MultiKey[] = ["status", "event", "level", "result", "master", "st"];
+  const moreActive = MORE_KEYS.filter((k) => params[k].length).length;
 
   const yearLabel = (y: number) => dict.years.find((x) => x.startYear === y)?.label ?? `${y}–${y + 1}`;
 
@@ -106,7 +112,7 @@ export default function ProjectsBrowser(props: Props) {
 
   const resetAll = () => {
     setQ("");
-    go({ q: "", ai: false, topic: [], aud: [], type: [], kind: [], ind: [], event: [], level: [], result: [], master: [], st: [], status: [], yfrom: undefined, yto: undefined, archive: false, ids: [] });
+    go({ q: "", ai: false, topic: [], aud: [], type: [], kind: [], event: [], level: [], result: [], master: [], st: [], status: [], yfrom: undefined, yto: undefined, archive: false, ids: [] });
   };
 
   const submitSearch = (e: React.FormEvent) => {
@@ -138,7 +144,10 @@ export default function ProjectsBrowser(props: Props) {
 
   const facetGroup = (key: MultiKey, options: { id: string; name: string; hint?: string | null }[]) => (
     <fieldset key={key} className="border-t border-slate-100 py-3" data-testid={`facet-${key}`}>
-      <legend className="mb-1 text-sm font-semibold text-slate-800">{groupTitle[key]}</legend>
+      <legend className="mb-1 text-sm font-semibold text-slate-800">
+        {groupTitle[key]}
+        {groupHint[key] && <span className="ml-1 font-normal text-slate-500">— {groupHint[key]}</span>}
+      </legend>
       <div className="max-h-56 space-y-1 overflow-y-auto pr-1">
         {options.map((o) => {
           const count = facets[key]?.[o.id] ?? 0;
@@ -174,7 +183,6 @@ export default function ProjectsBrowser(props: Props) {
         <div className="card p-3">
           {facetGroup("topic", dict.topics)}
           {facetGroup("aud", dict.audiences)}
-          {facetGroup("type", enumOpts(projectTypeLabel))}
           <fieldset className="border-t border-slate-100 py-3" data-testid="facet-year">
             <legend className="mb-1 text-sm font-semibold text-slate-800">Учебный год</legend>
             <div className="flex items-center gap-2 text-sm">
@@ -195,15 +203,22 @@ export default function ProjectsBrowser(props: Props) {
               </select>
             </div>
           </fieldset>
+          {facetGroup("type", enumOpts(projectTypeLabel))}
           {facetGroup("kind", dict.kinds)}
-          {facetGroup("ind", dict.industries)}
-          {facetGroup("event", dict.events)}
-          {facetGroup("level", enumOpts(eventLevelLabel))}
-          {facetGroup("result", enumOpts(resultKindLabel))}
-          {facetGroup("master", dict.masters)}
-          {facetGroup("st", enumOpts(studentFilterLabel))}
-          {facetGroup("status", enumOpts(projectStatusLabel))}
-          <label className="flex items-center gap-2 border-t border-slate-100 pt-3 text-sm">
+          <details className="group border-t border-slate-100 pt-3" open={moreActive > 0} data-testid="more-filters">
+            <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-slate-800 [&::-webkit-details-marker]:hidden">
+              <span>Ещё фильтры{moreActive ? ` · выбрано ${moreActive}` : ""}</span>
+              <span aria-hidden className="text-slate-400 transition-transform group-open:rotate-180">▾</span>
+            </summary>
+            <p className="muted mt-1">Статус, мероприятие, результат, мастер, судьба студентов.</p>
+            {facetGroup("status", enumOpts(projectStatusLabel))}
+            {facetGroup("event", dict.events)}
+            {facetGroup("level", enumOpts(eventLevelLabel))}
+            {facetGroup("result", enumOpts(resultKindLabel))}
+            {facetGroup("master", dict.masters)}
+            {facetGroup("st", enumOpts(studentFilterLabel))}
+          </details>
+          <label className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3 text-sm">
             <input type="checkbox" checked={params.archive} onChange={() => go({ archive: !params.archive })} data-testid="show-archive" />
             Показать архив
           </label>

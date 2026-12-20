@@ -11,7 +11,6 @@ export type SearchParams = {
   aud: string[];
   type: string[];
   kind: string[];
-  ind: string[];
   yfrom?: number;
   yto?: number;
   event: string[];
@@ -26,7 +25,7 @@ export type SearchParams = {
   ids: string[];
 };
 
-export const MULTI_KEYS = ["topic", "aud", "type", "kind", "ind", "event", "level", "result", "master", "st", "status"] as const;
+export const MULTI_KEYS = ["topic", "aud", "type", "kind", "event", "level", "result", "master", "st", "status"] as const;
 export type MultiKey = (typeof MULTI_KEYS)[number];
 
 type Raw = Record<string, string | string[] | undefined> | URLSearchParams;
@@ -221,7 +220,6 @@ export type IndexRow = {
   title: string;
   type: string;
   productKindId: string;
-  industryId: string | null;
   startYear: number;
   eventId: string | null;
   eventLevel: string | null;
@@ -238,7 +236,7 @@ export type IndexRow = {
 
 export async function loadIndex(): Promise<IndexRow[]> {
   return prisma.$queryRawUnsafe<IndexRow[]>(`
-    SELECT p.id, p.title, p.type::text AS "type", p."productKindId", p."industryId", y."startYear",
+    SELECT p.id, p.title, p.type::text AS "type", p."productKindId", y."startYear",
            p."eventId", e.level::text AS "eventLevel", p."resultKind"::text AS "resultKind", p.status::text AS status,
            p."createdAt", (p."archivedAt" IS NOT NULL) AS archived,
            COALESCE((SELECT array_agg("topicId") FROM "ProjectTopic" WHERE "projectId" = p.id), '{}') AS "topicIds",
@@ -270,7 +268,6 @@ function facetValues(row: IndexRow, key: MultiKey): string[] {
     case "aud": return row.audienceIds;
     case "type": return [row.type];
     case "kind": return [row.productKindId];
-    case "ind": return row.industryId ? [row.industryId] : [];
     case "event": return row.eventId ? [row.eventId] : [];
     case "level": return row.eventLevel ? [row.eventLevel] : [];
     case "result": return row.resultKind ? [row.resultKind] : [];

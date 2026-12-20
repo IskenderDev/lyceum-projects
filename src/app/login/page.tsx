@@ -22,6 +22,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <div className="mx-auto mt-10 max-w-sm">
       <div className="card">
+        <p className="mb-2 text-sm font-semibold text-brand-700">Мастерская 99</p>
         <h1 className="mb-1">Вход</h1>
         <p className="muted mb-4">Реестр проектов студентов лицея. Доступ выдаёт администратор.</p>
         <form action={login} className="space-y-3">

@@ -2,7 +2,7 @@ import { prisma } from "@/lib/db";
 
 /** Порядок таблиц важен для восстановления: сначала то, на что ссылаются другие. */
 export const BACKUP_TABLES = [
-  "user", "invite", "topic", "audience", "productKind", "industry", "academicYear", "event", "tag",
+  "user", "invite", "topic", "audience", "productKind", "academicYear", "event", "tag",
   "student", "studentStatusHistory", "project", "projectTopic", "projectAudience", "projectTag",
   "projectMaster", "projectStudent", "projectFile", "auditLog", "savedSelection", "projectDraft",
 ] as const;
@@ -19,6 +19,7 @@ export async function dumpAll() {
 /** Полностью заменяет данные в базе содержимым копии. */
 export async function restoreAll(backup: { format?: string; data: Record<string, unknown[]> }) {
   if (backup.format !== "lyceum-projects-backup") throw new Error("Это не файл резервной копии реестра проектов");
+  upgradeLegacyIndustry(backup.data);
   await prisma.$transaction(
     async (tx) => {
       const m = (name: string) => (tx as unknown as Record<string, AnyModel>)[name];
@@ -30,6 +31,28 @@ export async function restoreAll(backup: { format?: string; data: Record<string,
     },
     { timeout: 600_000 },
   );
+}
+
+type Row = Record<string, unknown>;
+
+/**
+ * Копии, сделанные до отказа от «Отрасли»: отрасль проекта становится его ключевым словом
+ * (как в миграции remove_industry), чтобы старую копию можно было восстановить без потерь.
+ */
+function upgradeLegacyIndustry(data: Record<string, unknown[]>) {
+  const industries = (data.industry ?? []) as Row[];
+  delete data.industry;
+  const nameById = new Map(industries.map((i) => [i.id as string, i.name as string]));
+  const tags = (data.tag ??= []) as Row[];
+  const links = (data.projectTag ??= []) as Row[];
+  for (const p of (data.project ?? []) as Row[]) {
+    const name = nameById.get(p.industryId as string);
+    delete p.industryId;
+    if (!name || name === "Другое") continue;
+    let tag = tags.find((t) => t.kind === "KEYWORD" && t.name === name);
+    if (!tag) tags.push((tag = { id: `ind_${name}`, name, kind: "KEYWORD" }));
+    if (!links.some((l) => l.projectId === p.id && l.tagId === tag.id)) links.push({ projectId: p.id, tagId: tag.id });
+  }
 }
 
 /**

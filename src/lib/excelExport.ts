@@ -15,7 +15,6 @@ export async function buildExcel(d: ExportData): Promise<Buffer> {
     { header: "Тематики", key: "topics", width: 30 },
     { header: "Для кого", key: "aud", width: 24 },
     { header: "Вид продукта", key: "kind", width: 20 },
-    { header: "Отрасль", key: "ind", width: 16 },
     { header: "Технологии", key: "tech", width: 24 },
     { header: "Ключевые слова", key: "kw", width: 24 },
     { header: "Мероприятие", key: "event", width: 30 },
@@ -30,7 +29,7 @@ export async function buildExcel(d: ExportData): Promise<Buffer> {
   for (const p of d.projects) {
     ws.addRow({
       id: p.id, title: p.title, summary: p.summary, type: projectTypeLabel[p.type], topics: p.topics.map((t) => t.name).join(", "),
-      aud: p.audiences.map((a) => a.name).join(", "), kind: p.productKind.name, ind: p.industry?.name ?? "", tech: p.technologies.join(", "),
+      aud: p.audiences.map((a) => a.name).join(", "), kind: p.productKind.name, tech: p.technologies.join(", "),
       kw: p.keywords.join(", "), event: eventLine(p), result: resultLine(p), year: p.year.label, status: projectStatusLabel[p.status],
       masters: mastersLine(p), students: p.students.map((s) => `${s.name} (${studentRoleLabel[s.role]})`).join("; "), links: p.links.join(" "),
       archived: p.archived ? "да" : "нет",

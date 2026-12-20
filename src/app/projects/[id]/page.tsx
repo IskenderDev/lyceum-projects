@@ -53,7 +53,6 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           {row("Тематики", p.topics.map((t) => t.name).join(", "))}
           {row("Для кого", p.audiences.map((a) => a.name).join(", "))}
           {row("Вид продукта", p.productKind.name)}
-          {row("Отрасль", p.industry?.name)}
           {row("Мероприятие", p.event ? `${p.event.name} (${eventLevelLabel[p.event.level]}${p.event.date ? `, ${fmtDate(p.event.date)}` : ""})` : null)}
           {row("Результат", [p.resultKind ? resultKindLabel[p.resultKind] : null, p.resultText].filter(Boolean).join(", "))}
           {row("Статус проекта", projectStatusLabel[p.status])}
