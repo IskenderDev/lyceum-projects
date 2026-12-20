@@ -1,8 +1,4 @@
-/**
- * Проверка скорости поиска на 2000 проектах.
- * Запускать только на отдельной базе: PERF_DATABASE_URL=... npx tsx scripts/perf.ts
- * Копирует проекты из сида, пока их не станет 2000, и замеряет поиск с фильтрами.
- */
+
 import "dotenv/config";
 if (process.env.PERF_DATABASE_URL) process.env.DATABASE_URL = process.env.PERF_DATABASE_URL;
 else throw new Error("Укажите PERF_DATABASE_URL — отдельную базу, её данные будут дополнены копиями");

@@ -7,7 +7,16 @@ import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, List
  * STORAGE_DRIVER=s3 — любое S3-совместимое хранилище: MinIO, Supabase Storage, Cloudflare R2.
  */
 const driver = () => (process.env.STORAGE_DRIVER || "local").toLowerCase();
-export const MAX_FILE_BYTES = 20 * 1024 * 1024;
+
+/**
+ * Сколько мегабайт можно загрузить одним файлом. 0 — загрузка недоступна.
+ * На Vercel диск только для чтения, поэтому без S3 файлы хранить негде,
+ * а тело запроса ограничено 4,5 МБ.
+ */
+export function maxFileMb() {
+  if (!process.env.VERCEL) return 20;
+  return driver() === "s3" ? 4 : 0;
+}
 
 let s3: S3Client | null = null;
 function s3c() {

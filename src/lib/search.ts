@@ -1,8 +1,5 @@
 import { prisma } from "@/lib/db";
 
-/* ------------------------------------------------------------------ */
-/* Параметры поиска из адреса страницы                                 */
-/* ------------------------------------------------------------------ */
 
 export type SearchParams = {
   q: string;
@@ -20,10 +17,16 @@ export type SearchParams = {
   st: string[];
   status: string[];
   archive: boolean;
-  sort: "new" | "title" | "result";
+  sort: SortKey;
   page: number;
   ids: string[];
 };
+
+export type SortKey = "relevance" | "new" | "title" | "result";
+
+export function defaultSort(q: string): SortKey {
+  return q.trim() ? "relevance" : "new";
+}
 
 export const MULTI_KEYS = ["topic", "aud", "type", "kind", "event", "level", "result", "master", "st", "status"] as const;
 export type MultiKey = (typeof MULTI_KEYS)[number];
@@ -45,14 +48,17 @@ export function parseSearchParams(sp: Raw): SearchParams {
     const v = Number(getOne(sp, k));
     return Number.isFinite(v) && v > 0 ? v : undefined;
   };
-  const sort = getOne(sp, "sort");
+  const q = (getOne(sp, "q") ?? "").slice(0, 300);
+  const rawSort = getOne(sp, "sort");
+  let sort: SortKey = rawSort === "relevance" || rawSort === "new" || rawSort === "title" || rawSort === "result" ? rawSort : defaultSort(q);
+  if (sort === "relevance" && !q.trim()) sort = "new";
   const out: SearchParams = {
-    q: (getOne(sp, "q") ?? "").slice(0, 300),
+    q,
     ai: getOne(sp, "ai") === "1",
     yfrom: num("yfrom"),
     yto: num("yto"),
     archive: getOne(sp, "archive") === "1",
-    sort: sort === "title" || sort === "result" ? sort : "new",
+    sort,
     page: num("page") ?? 1,
     ids: getAll(sp, "ids"),
   } as SearchParams;
@@ -68,7 +74,7 @@ export function toQueryString(p: Partial<SearchParams>) {
   if (p.yfrom) u.set("yfrom", String(p.yfrom));
   if (p.yto) u.set("yto", String(p.yto));
   if (p.archive) u.set("archive", "1");
-  if (p.sort && p.sort !== "new") u.set("sort", p.sort);
+  if (p.sort && p.sort !== defaultSort(p.q ?? "")) u.set("sort", p.sort);
   if (p.page && p.page > 1) u.set("page", String(p.page));
   if (p.ids?.length) u.set("ids", p.ids.join(","));
   return u.toString();
@@ -113,13 +119,11 @@ function levenshtein(a: string, b: string, max: number): number {
   return prev[b.length];
 }
 
-/** Похожие слова из базы для слова с опечаткой (1–2 буквы). */
 function fuzzyCandidates(token: string, words: string[]): string[] {
   if (token.length < 4) return [];
   const max = token.length >= 6 ? 2 : 1;
   const scored: { w: string; d: number }[] = [];
   for (const w of words) {
-    // сравниваем и со словом целиком, и с его началом такой же длины (окончания у слов разные)
     const d = Math.min(levenshtein(token, w, max), w.length > token.length ? levenshtein(token, w.slice(0, token.length), max) : max + 1);
     if (d <= max) scored.push({ w, d });
   }
@@ -143,14 +147,41 @@ function tokenize(q: string): string[] {
 type Alt = { kind: "prefix"; word: string } | { kind: "phrase"; text: string };
 
 /**
+ * Основы слов, которые в запросе обычно ничего не уточняют: «покажи проекты для фермеров».
+ * Русский словарь Postgres такие слова не выбрасывает, поэтому убираем их сами.
+ * Если запрос состоит только из них («проекты»), ищем как есть.
+ */
+const QUERY_NOISE = new Set(["проект", "найт", "найд", "покаж", "показа", "нуж", "нужн", "ищ", "список"]);
+
+export type TextSearchResult = {
+  ids: string[];
+  corrected: string[];
+  /** Ни один проект не подошёл по всем словам: показаны те, где совпало больше всего слов. */
+  partial: boolean;
+};
+
+/**
  * Ищет по словам. Каждое слово запроса раскрывается в варианты:
  * само слово (с учётом окончаний), исправления опечаток, синонимы подходящих тематик.
- * Между словами логика «И», внутри вариантов слова — «ИЛИ».
- * Возвращает id проектов в порядке релевантности.
+ * Внутри вариантов слова логика «ИЛИ». Между словами «мягкое И»: сначала ищем проекты,
+ * где нашлись все слова; если таких нет, берём проекты с наибольшим числом совпавших слов.
+ * Возвращает id проектов в порядке релевантности: число совпавших слов, затем ts_rank.
  */
-export async function textSearch(q: string): Promise<{ ids: string[]; corrected: string[] }> {
-  const tokens = tokenize(q);
-  if (!tokens.length) return { ids: [], corrected: [] };
+export async function textSearch(q: string): Promise<TextSearchResult> {
+  const all = tokenize(q);
+  if (!all.length) return { ids: [], corrected: [], partial: false };
+
+  // Основы слов одним запросом. Пустая основа значит стоп-слово («для», «про»): его пропускаем.
+  const stemRows = await prisma.$queryRawUnsafe<{ stem: string }[]>(
+    `SELECT array_to_string(tsvector_to_array(to_tsvector('russian', t)), ' ') AS stem
+     FROM unnest($1::text[]) WITH ORDINALITY AS u(t, i) ORDER BY i`,
+    all,
+  );
+  const withStem = all.map((t, i) => ({ t, stem: stemRows[i]?.stem ?? "" })).filter((x) => x.stem);
+  const specific = withStem.filter((x) => !QUERY_NOISE.has(x.stem));
+  const tokens = (specific.length ? specific : withStem).map((x) => x.t);
+  if (!tokens.length) return { ids: [], corrected: [], partial: false };
+
   const words = await getVocabulary();
   const corrected: string[] = [];
   const params: string[] = [];
@@ -161,10 +192,6 @@ export async function textSearch(q: string): Promise<{ ids: string[]; corrected:
   const tokenClauses: string[] = [];
 
   for (const token of tokens) {
-    // Стоп-слова («для», «про») русский словарь выбрасывает — такие слова пропускаем.
-    const lex = await prisma.$queryRawUnsafe<{ n: number }[]>(`SELECT numnode(plainto_tsquery('russian', $1))::int AS n`, token);
-    if (!lex[0] || lex[0].n === 0) continue;
-
     const alts: Alt[] = [{ kind: "prefix", word: token }];
     const direct = words.some((w) => w.startsWith(token.slice(0, Math.max(3, token.length - 2))));
     let fuzzy: string[] = [];
@@ -191,16 +218,24 @@ export async function textSearch(q: string): Promise<{ ids: string[]; corrected:
     );
     tokenClauses.push(`(${parts.join(" || ")})`);
   }
-  if (!tokenClauses.length) return { ids: [], corrected };
-
-  const query = tokenClauses.join(" && ");
-  const rows = await prisma.$queryRawUnsafe<{ id: string }[]>(
-    `SELECT id FROM "Project", (SELECT ${query} AS tq) q
-     WHERE "searchTsv" @@ q.tq
-     ORDER BY ts_rank("searchTsv", q.tq) DESC, "createdAt" DESC`,
+  // Каждое слово — свой tsquery (t0, t1, …). В WHERE стоит их «ИЛИ», поэтому работает GIN-индекс,
+  // а hits считает, сколько слов запроса нашлось в проекте.
+  const cols = tokenClauses.map((c, i) => `${c} AS t${i}`).join(", ");
+  const anyWord = tokenClauses.map((_, i) => `q.t${i}`).join(" || ");
+  const hits = tokenClauses.map((_, i) => `("searchTsv" @@ q.t${i})::int`).join(" + ");
+  const rows = await prisma.$queryRawUnsafe<{ id: string; hits: number }[]>(
+    `SELECT id, (${hits}) AS hits FROM "Project", (SELECT ${cols}) q
+     WHERE "searchTsv" @@ (${anyWord})
+     ORDER BY hits DESC, ts_rank("searchTsv", ${anyWord}) DESC, "createdAt" DESC`,
     ...params,
   );
-  return { ids: rows.map((r) => r.id), corrected };
+  if (!rows.length) return { ids: [], corrected, partial: false };
+  const best = rows[0].hits;
+  return {
+    ids: rows.filter((r) => r.hits === best).map((r) => r.id),
+    corrected,
+    partial: best < tokenClauses.length,
+  };
 }
 
 const yo = (s: string) => s.replace(/ё/g, "е").replace(/Ё/g, "Е");
@@ -304,6 +339,8 @@ export type SearchOutcome = {
   aiUsed: boolean;
   aiFailed: boolean;
   corrected: string[];
+  /** Все слова запроса не нашлись ни в одном проекте, показаны частичные совпадения. */
+  partial: boolean;
 };
 
 export async function runSearch(
@@ -317,6 +354,7 @@ export async function runSearch(
   let aiUsed = false;
   let aiFailed = false;
   let corrected: string[] = [];
+  let partial = false;
 
   if (p.q.trim()) {
     if (p.ai && opts.aiSearch) {
@@ -333,6 +371,7 @@ export async function runSearch(
       const t = await textSearch(p.q);
       order = t.ids;
       corrected = t.corrected;
+      partial = t.partial;
     }
     const set = new Set(order);
     pool = index.filter((r) => set.has(r.id));
@@ -360,9 +399,10 @@ export async function runSearch(
   matched.sort((a, b) => {
     if (p.sort === "title") return a.title.localeCompare(b.title, "ru");
     if (p.sort === "result") return (resultRank[a.resultKind ?? ""] ?? 99) - (resultRank[b.resultKind ?? ""] ?? 99) || b.createdAt.getTime() - a.createdAt.getTime();
-    if (rank && p.q.trim() && p.sort === "new" && aiUsed) return (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0);
+    // по совпадению: порядок из поиска (ts_rank или ответ ИИ), при равенстве сначала новые
+    if (p.sort === "relevance" && rank) return (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0);
     return b.startYear - a.startYear || b.createdAt.getTime() - a.createdAt.getTime();
   });
 
-  return { ids: matched.map((r) => r.id), total: matched.length, facets, reasons, aiUsed, aiFailed, corrected };
+  return { ids: matched.map((r) => r.id), total: matched.length, facets, reasons, aiUsed, aiFailed, corrected, partial };
 }

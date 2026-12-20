@@ -14,6 +14,12 @@ export async function launchBrowser(): Promise<Browser> {
   return chromium.launch({ executablePath: await sparticuz.executablePath(), args: sparticuz.args, headless: true });
 }
 
-export function internalBaseUrl() {
-  return process.env.INTERNAL_URL || `http://127.0.0.1:${process.env.PORT || 3000}`;
+/**
+ * Адрес, по которому Chromium открывает страницу печати.
+ * На Vercel локального порта нет, поэтому берём адрес, на который пришёл запрос.
+ */
+export function internalBaseUrl(req: Request) {
+  if (process.env.INTERNAL_URL) return process.env.INTERNAL_URL;
+  if (process.env.VERCEL) return new URL(req.url).origin;
+  return `http://127.0.0.1:${process.env.PORT || 3000}`;
 }

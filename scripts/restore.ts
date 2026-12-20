@@ -1,8 +1,3 @@
-/**
- * Восстановление из резервной копии. ВНИМАНИЕ: текущие данные в базе заменяются.
- * Запуск: npm run restore -- storage/backups/backup-2026-12-12.json
- * Если такого файла на диске нет, он ищется в хранилище (например, в S3): npm run restore -- backups/backup-2026-12-12.json
- */
 import "dotenv/config";
 import fs from "fs/promises";
 import { restoreAll } from "../src/lib/backup";

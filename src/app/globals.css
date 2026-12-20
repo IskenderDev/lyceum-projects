@@ -11,6 +11,8 @@
 html { -webkit-text-size-adjust: 100%; }
 body { @apply bg-slate-50 text-slate-900 antialiased; }
 
+/* Слой components: иначе утилиты рядом (w-auto, lg:hidden) не могут перебить эти классы. */
+@layer components {
 .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50; }
 .btn-primary { @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-brand-600 bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50; }
 .btn-danger { @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-600 bg-white px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50; }
@@ -24,6 +26,7 @@ body { @apply bg-slate-50 text-slate-900 antialiased; }
 h1 { @apply text-2xl font-semibold; }
 h2 { @apply text-lg font-semibold; }
 a.link { @apply text-brand-700 underline-offset-2 hover:underline; }
+}
 
 /* ---------------- Печать ---------------- */
 .print-doc { color: #000; font-family: "Liberation Serif", "Times New Roman", serif; font-size: 11pt; line-height: 1.35; }

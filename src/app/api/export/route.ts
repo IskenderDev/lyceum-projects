@@ -49,7 +49,7 @@ export async function GET(req: Request) {
   try {
     const ctx = await browser.newContext({ extraHTTPHeaders: { cookie: req.headers.get("cookie") ?? "" } });
     const page = await ctx.newPage();
-    const resp = await page.goto(`${internalBaseUrl()}/print/selection?${printParams.toString()}`, { waitUntil: "networkidle", timeout: 30000 });
+    const resp = await page.goto(`${internalBaseUrl(req)}/print/selection?${printParams.toString()}`, { waitUntil: "networkidle", timeout: 30000 });
     if (!resp?.ok()) throw new Error(`print page ${resp?.status()}`);
     await page.emulateMedia({ media: "print" });
     const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });

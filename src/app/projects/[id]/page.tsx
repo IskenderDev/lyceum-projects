@@ -10,6 +10,7 @@ import {
 import { FIELD_LABEL } from "@/lib/audit";
 import ProjectActions from "@/components/ProjectActions";
 import FileUpload from "@/components/FileUpload";
+import { maxFileMb } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
     take: 100,
     include: { user: { select: { name: true } } },
   });
+
+  const maxMb = maxFileMb();
 
   const row = (label: string, value: React.ReactNode) =>
     value ? (
@@ -118,7 +121,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
             </li>
           ))}
         </ul>
-        {p.canEdit && <FileUpload projectId={p.id} />}
+        {p.canEdit && maxMb > 0 && <FileUpload projectId={p.id} maxMb={maxMb} />}
       </div>
 
       <div className="card">

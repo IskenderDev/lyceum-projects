@@ -38,6 +38,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       aiEnabled={ai}
       aiFailed={outcome.aiFailed}
       corrected={outcome.corrected}
+      partial={outcome.partial}
       isAdmin={viewer.role === "ADMIN"}
       defaultTitle={selectionTitle(dict, params)}
       saved={saved.map((s) => ({ id: s.id, name: s.name, query: s.query, author: s.createdBy.name }))}

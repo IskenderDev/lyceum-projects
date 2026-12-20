@@ -25,6 +25,7 @@ type Props = {
   aiEnabled: boolean;
   aiFailed: boolean;
   corrected: string[];
+  partial: boolean;
   isAdmin: boolean;
   defaultTitle: string;
   saved: { id: string; name: string; query: string; author: string }[];
@@ -39,7 +40,8 @@ function qs(p: Partial<SearchParams>) {
   if (p.yfrom) u.set("yfrom", String(p.yfrom));
   if (p.yto) u.set("yto", String(p.yto));
   if (p.archive) u.set("archive", "1");
-  if (p.sort && p.sort !== "new") u.set("sort", p.sort);
+  // сортировку по умолчанию в адрес не пишем: с запросом это «по совпадению», без него «сначала новые»
+  if (p.sort && p.sort !== (p.q?.trim() ? "relevance" : "new")) u.set("sort", p.sort);
   if (p.page && p.page > 1) u.set("page", String(p.page));
   if (p.ids?.length) u.set("ids", p.ids.join(","));
   return u.toString();
@@ -267,6 +269,9 @@ export default function ProjectsBrowser(props: Props) {
         {props.corrected.length > 0 && !params.ai && (
           <p className="muted mb-2" data-testid="corrected">Учтены опечатки: ищем также «{props.corrected.join("», «")}».</p>
         )}
+        {props.partial && !params.ai && props.total > 0 && (
+          <p className="muted mb-2" data-testid="partial">Проектов со всеми словами запроса нет. Показаны те, где совпало больше всего слов.</p>
+        )}
 
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <button className="btn lg:hidden" onClick={() => setFiltersOpen(true)}>Фильтры {chips.length ? `(${chips.length})` : ""}</button>
@@ -288,6 +293,7 @@ export default function ProjectsBrowser(props: Props) {
           {pending && <span className="muted">Обновляю…</span>}
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <select className="input w-auto" value={params.sort} onChange={(e) => go({ sort: e.target.value as SearchParams["sort"] })} aria-label="Сортировка">
+              {params.q.trim() && <option value="relevance">По совпадению</option>}
               <option value="new">Сначала новые</option>
               <option value="title">По названию</option>
               <option value="result">По результату</option>
