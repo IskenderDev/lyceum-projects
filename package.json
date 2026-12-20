@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "prisma generate && next build",
+    "vercel-build": "prisma generate && prisma migrate deploy && tsx scripts/seed-demo.ts && next build",
     "start": "next start -p ${PORT:-3000}",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",

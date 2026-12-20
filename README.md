@@ -66,24 +66,21 @@ PERF_DATABASE_URL=postgresql://lyceum:lyceum@localhost:5432/lyceum_perf npx tsx 
 
 ### Вариант 1. Vercel + Neon (облако, без своего сервера)
 
-1. Создайте базу в [Neon](https://neon.tech) и скопируйте строку подключения (`postgresql://…?sslmode=require`).
-2. Создайте хранилище файлов с доступом по S3: Cloudflare R2, Supabase Storage или AWS S3. Нужны адрес, бакет, ключ и секрет.
-3. В Vercel: Add New → Project → выберите репозиторий `lyceum-projects`.
-4. В Settings → Environment Variables добавьте переменные из `.env.example`:
-   - `DATABASE_URL` — строка Neon;
-   - `AUTH_SECRET` — случайная строка (`openssl rand -base64 32`);
-   - `APP_URL` — адрес сайта, например `https://lyceum-projects.vercel.app`;
-   - `STORAGE_DRIVER=s3` и `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`;
+Всё делается в браузере, на своём компьютере ничего запускать не нужно.
+
+1. Зайдите на [vercel.com](https://vercel.com) через GitHub. Add New → Project → репозиторий `lyceum-projects` → Import. Первая сборка упадёт без базы, это нормально.
+2. В проекте: Storage → Create Database → Neon → Create. Vercel сам добавит `DATABASE_URL` и `DATABASE_URL_UNPOOLED`.
+3. Settings → Environment Variables:
+   - `AUTH_SECRET` — случайная строка (`openssl rand -base64 32` или любой генератор паролей, 32+ символа);
+   - `AUTH_TRUST_HOST=true`;
+   - `APP_URL` — адрес сайта, например `https://masterskaya-99.vercel.app`;
+   - `SEED_DEMO=1` — только для временного демо-сайта: заполнит пустую базу вымышленными проектами;
    - `CRON_SECRET` — случайная строка для ежедневной резервной копии;
-   - `ANTHROPIC_API_KEY` — если нужен поиск по смыслу;
-   - `LYCEUM_NAME`, `LYCEUM_SHORT_NAME`.
-5. Build Command оставьте `npm run build`.
-6. Один раз примените миграции к базе Neon со своего компьютера:
-   ```bash
-   DATABASE_URL="строка Neon" npm run db:migrate
-   ```
-   Первого администратора можно создать сидом (`DATABASE_URL="строка Neon" npm run db:seed`, затем сменить пароль и удалить тестовые проекты) или импортом своих данных.
-7. Ежедневная копия на Vercel запускается расписанием из `vercel.json` (в 22:00 UTC, это 04:00 по Бишкеку) и сохраняется в S3 в папку `backups/`.
+   - по желанию `ANTHROPIC_API_KEY` (поиск по смыслу), `LYCEUM_NAME`, `LYCEUM_SHORT_NAME`;
+   - для загрузки файлов: `STORAGE_DRIVER=s3` и `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` (Cloudflare R2, Supabase Storage, AWS). Без них сайт работает, но прикрепить файл к проекту нельзя: на Vercel нет постоянной папки.
+4. Deployments → последняя сборка → Redeploy. При сборке (`npm run vercel-build`) сами применяются миграции. Если стоит `SEED_DEMO=1` и база пустая, добавляются демо-данные. Пароли трёх тестовых учётных записей создаются случайными и печатаются в логе сборки (Build Logs, строки «Админ:», «Мастер А:», «Мастер Б:»). Свои пароли можно задать в `SEED_*_PASSWORD`.
+5. Перед реальными данными уберите `SEED_DEMO`, заблокируйте тестовые записи и удалите демо-проекты. Если база уже не пустая, демо-данные не добавляются никогда.
+6. Ежедневная копия запускается расписанием из `vercel.json` (в 22:00 UTC, это 04:00 по Бишкеку) и сохраняется в хранилище файлов в папку `backups/`.
 
 ### Вариант 2. Свой сервер через Docker Compose
 
