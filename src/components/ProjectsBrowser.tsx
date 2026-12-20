@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useCallback, useMemo, useState, useTransition } from "react";
 import type { SearchParams, Facets, MultiKey } from "@/lib/search";
 import type { ListCard } from "@/lib/projects";
 import type { Dictionaries } from "@/lib/dictionaries";
@@ -12,6 +12,7 @@ import {
 } from "@/lib/labels";
 import { saveSelection } from "@/app/actions";
 import ExportDialog from "@/components/ExportDialog";
+import { FacetOptions, FilterPopover, YearChips, Sheet, Section, type Option } from "@/components/Filters";
 
 type Props = {
   params: SearchParams;
@@ -47,6 +48,13 @@ function qs(p: Partial<SearchParams>) {
   return u.toString();
 }
 
+function plural(n: number, one: string, few: string, many: string) {
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return one;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+  return many;
+}
+
 export default function ProjectsBrowser(props: Props) {
   const { params, dict, facets } = props;
   const router = useRouter();
@@ -54,7 +62,8 @@ export default function ProjectsBrowser(props: Props) {
   const [q, setQ] = useState(params.q);
   const [view, setView] = useState<"cards" | "table">("cards");
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [openKey, setOpenKey] = useState<string | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
   const [saveName, setSaveName] = useState("");
@@ -94,23 +103,23 @@ export default function ProjectsBrowser(props: Props) {
 
   // Короткие подсказки к главным фильтрам: чем одна группа отличается от другой.
   const groupHint: Partial<Record<MultiKey, string>> = {
-    topic: "о чём проект", aud: "кому он помогает", type: "где и как делали", kind: "что получилось в итоге",
+    topic: "О чём проект", aud: "Кому он помогает", type: "Где и как делали", kind: "Что получилось в итоге",
   };
-  const MORE_KEYS: MultiKey[] = ["status", "event", "level", "result", "master", "st"];
-  const moreActive = MORE_KEYS.filter((k) => params[k].length).length;
 
   const yearLabel = (y: number) => dict.years.find((x) => x.startYear === y)?.label ?? `${y}–${y + 1}`;
 
-  const chips: { label: string; remove: () => void }[] = [];
+  const chips: { label: string; full: string; remove: () => void }[] = [];
   for (const k of Object.keys(groupTitle) as MultiKey[])
-    for (const v of params[k]) chips.push({ label: `${groupTitle[k]}: ${nameOf[k][v] ?? v}`, remove: () => toggle(k, v) });
-  if (params.yfrom || params.yto)
-    chips.push({
-      label: `Учебный год: ${params.yfrom ? yearLabel(params.yfrom) : "…"} — ${params.yto ? yearLabel(params.yto) : "…"}`,
-      remove: () => go({ yfrom: undefined, yto: undefined }),
-    });
-  if (params.archive) chips.push({ label: "Показан архив", remove: () => go({ archive: false }) });
-  if (params.ids.length) chips.push({ label: `Выбранные проекты (${params.ids.length})`, remove: () => go({ ids: [] }) });
+    for (const v of params[k]) {
+      const name = nameOf[k][v] ?? v;
+      chips.push({ label: name, full: `${groupTitle[k]}: ${name}`, remove: () => toggle(k, v) });
+    }
+  if (params.yfrom || params.yto) {
+    const label = params.yfrom === params.yto ? yearLabel(params.yfrom!) : `${params.yfrom ? yearLabel(params.yfrom) : "…"} — ${params.yto ? yearLabel(params.yto) : "…"}`;
+    chips.push({ label, full: `Учебный год: ${label}`, remove: () => go({ yfrom: undefined, yto: undefined }) });
+  }
+  if (params.archive) chips.push({ label: "С архивом", full: "Показан архив", remove: () => go({ archive: false }) });
+  if (params.ids.length) chips.push({ label: `Выбранные проекты: ${params.ids.length}`, full: "Выбранные проекты", remove: () => go({ ids: [] }) });
 
   const resetAll = () => {
     setQ("");
@@ -144,120 +153,100 @@ export default function ProjectsBrowser(props: Props) {
     }
   };
 
-  const facetGroup = (key: MultiKey, options: { id: string; name: string; hint?: string | null }[]) => (
-    <fieldset key={key} className="border-t border-slate-100 py-3" data-testid={`facet-${key}`}>
-      <legend className="mb-1 text-sm font-semibold text-slate-800">
-        {groupTitle[key]}
-        {groupHint[key] && <span className="ml-1 font-normal text-slate-500">— {groupHint[key]}</span>}
-      </legend>
-      <div className="max-h-56 space-y-1 overflow-y-auto pr-1">
-        {options.map((o) => {
-          const count = facets[key]?.[o.id] ?? 0;
-          const checked = params[key].includes(o.id);
-          return (
-            <label key={o.id} className={`flex cursor-pointer items-start gap-2 text-sm ${count === 0 && !checked ? "text-slate-400" : ""}`}>
-              <input type="checkbox" className="mt-0.5" checked={checked} onChange={() => toggle(key, o.id)} data-testid={`opt-${key}-${o.name}`} />
-              <span className="flex-1">
-                {o.name}
-                {o.hint ? <span className="text-slate-400"> ({o.hint})</span> : null}
-              </span>
-              <span className="tabular-nums text-slate-500" data-testid={`count-${key}-${o.name}`}>{count}</span>
-            </label>
-          );
-        })}
-      </div>
-    </fieldset>
+  const enumOpts = (labels: Record<string, string>): Option[] => Object.entries(labels).map(([id, name]) => ({ id, name }));
+  const groupOptions: Record<MultiKey, Option[]> = {
+    topic: dict.topics, aud: dict.audiences, type: enumOpts(projectTypeLabel), kind: dict.kinds,
+    status: enumOpts(projectStatusLabel), event: dict.events, level: enumOpts(eventLevelLabel),
+    result: enumOpts(resultKindLabel), master: dict.masters, st: enumOpts(studentFilterLabel),
+  };
+  // Самые частые фильтры получают свои кнопки, остальные живут в шторке «Все фильтры».
+  const POPOVER_KEYS: MultiKey[] = ["topic", "aud"];
+  const SHEET_KEYS: MultiKey[] = ["topic", "aud", "type", "kind", "status", "event", "level", "result", "master", "st"];
+  const sheetOnlyActive = SHEET_KEYS.filter((k) => !POPOVER_KEYS.includes(k) && params[k].length).length + (params.archive ? 1 : 0);
+  const activeCount = SHEET_KEYS.filter((k) => params[k].length).length + (params.yfrom || params.yto ? 1 : 0) + (params.archive ? 1 : 0);
+
+  // Короткая подпись выбранного на кнопке: «Экология» или «Экология +1».
+  const valueOf = (k: MultiKey) => {
+    const v = params[k];
+    if (!v.length) return undefined;
+    const first = nameOf[k][v[0]] ?? v[0];
+    return v.length > 1 ? `${first} +${v.length - 1}` : first;
+  };
+  const shortYear = (y: number) => `${y}–${String(y + 1).slice(2)}`;
+  const yearValue =
+    params.yfrom || params.yto
+      ? params.yfrom === params.yto
+        ? yearLabel(params.yfrom!)
+        : `${params.yfrom ? shortYear(params.yfrom) : "…"} — ${params.yto ? shortYear(params.yto) : "…"}`
+      : undefined;
+  const setYears = (yfrom?: number, yto?: number) => go({ yfrom, yto });
+  const popoverState = (key: string) => ({
+    open: openKey === key,
+    onOpenChange: (o: boolean) => setOpenKey(o ? key : null),
+  });
+  const closeSheet = useCallback(() => setSheetOpen(false), []);
+
+  // Шторка со всеми фильтрами. Метки для тестов только у групп, которых нет в кнопках сверху.
+  const sheetSections = (
+    <>
+      {SHEET_KEYS.slice(0, 2).map((k) => (
+        <Section key={k} title={groupTitle[k]} hint={groupHint[k]} count={params[k].length}>
+          <FacetOptions options={groupOptions[k]} counts={facets[k]} selected={params[k]} onToggle={(id) => toggle(k, id)} />
+        </Section>
+      ))}
+      <Section title="Учебный год" count={params.yfrom || params.yto ? 1 : 0}>
+        <YearChips years={dict.years} counts={facets.year} yfrom={params.yfrom} yto={params.yto} onChange={setYears} />
+      </Section>
+      {SHEET_KEYS.slice(2).map((k) => (
+        <Section key={k} title={groupTitle[k]} hint={groupHint[k]} count={params[k].length} defaultOpen={k === "type" || k === "kind"}>
+          <FacetOptions options={groupOptions[k]} counts={facets[k]} selected={params[k]} onToggle={(id) => toggle(k, id)} testKey={k} />
+        </Section>
+      ))}
+      <label className="flex min-h-12 cursor-pointer items-center gap-3 text-sm text-slate-800">
+        <input type="checkbox" className="size-4 accent-brand-600" checked={params.archive} onChange={() => go({ archive: !params.archive })} data-testid="show-archive" />
+        Показывать проекты из архива
+      </label>
+    </>
   );
 
-  const enumOpts = (labels: Record<string, string>) => Object.entries(labels).map(([id, name]) => ({ id, name }));
-
   return (
-    <div className="flex flex-col gap-4 lg:flex-row">
-      {/* Панель фильтров: слева на компьютере, выезжает на телефоне */}
-      <aside
-        className={`${filtersOpen ? "fixed inset-0 z-40 overflow-y-auto bg-white p-4" : "hidden"} lg:static lg:block lg:w-72 lg:shrink-0 lg:p-0`}
-        data-testid="filters"
-      >
-        <div className="mb-2 flex items-center justify-between lg:hidden">
-          <h2>Фильтры</h2>
-          <button className="btn" onClick={() => setFiltersOpen(false)}>Показать результаты ({props.total})</button>
-        </div>
-        <div className="card p-3">
-          {facetGroup("topic", dict.topics)}
-          {facetGroup("aud", dict.audiences)}
-          <fieldset className="border-t border-slate-100 py-3" data-testid="facet-year">
-            <legend className="mb-1 text-sm font-semibold text-slate-800">Учебный год</legend>
-            <div className="flex items-center gap-2 text-sm">
-              <label className="sr-only" htmlFor="yfrom">С</label>
-              <select id="yfrom" className="input" value={params.yfrom ?? ""} onChange={(e) => go({ yfrom: e.target.value ? Number(e.target.value) : undefined })} data-testid="year-from">
-                <option value="">с …</option>
-                {dict.years.map((y) => (
-                  <option key={y.id} value={y.startYear}>{y.label} ({facets.year?.[y.startYear] ?? 0})</option>
-                ))}
-              </select>
-              <span>—</span>
-              <label className="sr-only" htmlFor="yto">По</label>
-              <select id="yto" className="input" value={params.yto ?? ""} onChange={(e) => go({ yto: e.target.value ? Number(e.target.value) : undefined })} data-testid="year-to">
-                <option value="">по …</option>
-                {dict.years.map((y) => (
-                  <option key={y.id} value={y.startYear}>{y.label} ({facets.year?.[y.startYear] ?? 0})</option>
-                ))}
-              </select>
-            </div>
-          </fieldset>
-          {facetGroup("type", enumOpts(projectTypeLabel))}
-          {facetGroup("kind", dict.kinds)}
-          <details className="group border-t border-slate-100 pt-3" open={moreActive > 0} data-testid="more-filters">
-            <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-slate-800 [&::-webkit-details-marker]:hidden">
-              <span>Ещё фильтры{moreActive ? ` · выбрано ${moreActive}` : ""}</span>
-              <span aria-hidden className="text-slate-400 transition-transform group-open:rotate-180">▾</span>
-            </summary>
-            <p className="muted mt-1">Статус, мероприятие, результат, мастер, судьба студентов.</p>
-            {facetGroup("status", enumOpts(projectStatusLabel))}
-            {facetGroup("event", dict.events)}
-            {facetGroup("level", enumOpts(eventLevelLabel))}
-            {facetGroup("result", enumOpts(resultKindLabel))}
-            {facetGroup("master", dict.masters)}
-            {facetGroup("st", enumOpts(studentFilterLabel))}
-          </details>
-          <label className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3 text-sm">
-            <input type="checkbox" checked={params.archive} onChange={() => go({ archive: !params.archive })} data-testid="show-archive" />
-            Показать архив
-          </label>
-        </div>
-
-        {props.saved.length > 0 && (
-          <div className="card mt-4 p-3">
-            <h2 className="mb-2 text-sm">Сохранённые подборки</h2>
-            <ul className="space-y-1 text-sm">
-              {props.saved.map((s) => (
-                <li key={s.id}>
-                  <Link className="link" href={`/?${s.query}`} data-testid="saved-selection-link">{s.name}</Link>
-                </li>
-              ))}
-            </ul>
+    <div>
+      <section className="min-w-0">
+        <form onSubmit={submitSearch} className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <svg aria-hidden viewBox="0 0 20 20" className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-slate-400">
+              <circle cx="8.5" cy="8.5" r="5.75" fill="none" stroke="currentColor" strokeWidth="1.6" />
+              <path d="m13 13 4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+            <input
+              className="h-12 w-full rounded-xl border border-slate-300 bg-white pl-12 pr-4 text-base text-slate-900 placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100"
+              placeholder={params.ai ? "Опишите обычными словами: что-то про корма для скота…" : "Тема, слово из описания, мероприятие или ФИО…"}
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              name="q"
+              autoComplete="off"
+              data-testid="search-input"
+              aria-label="Поиск по проектам"
+            />
           </div>
-        )}
-      </aside>
-
-      <section className="min-w-0 flex-1">
-        <form onSubmit={submitSearch} className="card mb-3 flex flex-col gap-2 p-3 sm:flex-row sm:items-center">
-          <input
-            className="input text-base"
-            placeholder={params.ai ? "Опишите обычными словами, например: что-то про корма для скота" : "Поиск: тема, слово из описания, мероприятие, ФИО…"}
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            data-testid="search-input"
-            aria-label="Поиск"
-          />
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-4">
             {props.aiEnabled && (
-              <label className="flex shrink-0 items-center gap-2 text-sm" data-testid="ai-toggle-label">
-                <input type="checkbox" checked={params.ai} onChange={() => go({ ai: !params.ai, q })} data-testid="ai-toggle" />
+              <label className="flex shrink-0 cursor-pointer items-center gap-2.5 text-sm text-slate-700" data-testid="ai-toggle-label">
+                <span className="relative inline-flex">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    className="peer h-6 w-10 cursor-pointer appearance-none rounded-full bg-slate-300 transition-colors checked:bg-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                    checked={params.ai}
+                    onChange={() => go({ ai: !params.ai, q })}
+                    data-testid="ai-toggle"
+                  />
+                  <span aria-hidden className="pointer-events-none absolute left-0.5 top-0.5 size-5 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4" />
+                </span>
                 Искать по смыслу
               </label>
             )}
-            <button className="btn-primary shrink-0" type="submit" data-testid="search-submit">Найти</button>
+            <button className="btn-primary h-12 shrink-0 rounded-xl px-5 text-[15px] max-sm:flex-1" type="submit" data-testid="search-submit">Найти</button>
           </div>
         </form>
 
@@ -273,24 +262,85 @@ export default function ProjectsBrowser(props: Props) {
           <p className="muted mb-2" data-testid="partial">Проектов со всеми словами запроса нет. Показаны те, где совпало больше всего слов.</p>
         )}
 
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <button className="btn lg:hidden" onClick={() => setFiltersOpen(true)}>Фильтры {chips.length ? `(${chips.length})` : ""}</button>
-          {chips.map((c) => (
-            <span key={c.label} className="chip" data-testid="filter-chip">
-              {c.label}
-              <button aria-label={`Снять фильтр ${c.label}`} onClick={c.remove} className="ml-0.5 text-brand-700 hover:text-red-700">×</button>
-            </span>
+        {/* Фильтры: частые в кнопках с окнами, остальные в шторке. На телефоне одна кнопка. */}
+        <div className="mb-3 hidden flex-wrap items-center gap-2 lg:flex" data-testid="filters">
+          {POPOVER_KEYS.map((k) => (
+            <FilterPopover
+              key={k} label={groupTitle[k]} value={valueOf(k)} active={params[k].length > 0} title={groupTitle[k]} hint={groupHint[k]} testKey={k}
+              onClear={() => go({ [k]: [] } as Partial<SearchParams>)} {...popoverState(k)}
+            >
+              <FacetOptions options={groupOptions[k]} counts={facets[k]} selected={params[k]} onToggle={(id) => toggle(k, id)} testKey={k} />
+            </FilterPopover>
           ))}
-          {(chips.length > 0 || params.q) && (
-            <button className="text-sm text-slate-600 underline" onClick={resetAll} data-testid="reset-all">Сбросить всё</button>
-          )}
+          <FilterPopover
+            label="Учебный год" value={yearValue} active={!!yearValue} title="Учебный год" hint="Один год или период" testKey="year"
+            onClear={() => go({ yfrom: undefined, yto: undefined })} {...popoverState("year")}
+          >
+            <div className="px-2 pb-1">
+              <YearChips years={dict.years} counts={facets.year} yfrom={params.yfrom} yto={params.yto} onChange={setYears} withTestIds />
+            </div>
+          </FilterPopover>
+          <button
+            type="button"
+            className={`filter-btn ${sheetOnlyActive ? "filter-btn-on" : ""}`}
+            onClick={() => setSheetOpen(true)}
+            data-testid="more-filters"
+          >
+            <svg aria-hidden viewBox="0 0 20 20" className="size-4">
+              <path d="M3 6h8M15 6h2M3 14h2M9 14h8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              <circle cx="13" cy="6" r="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
+              <circle cx="7" cy="14" r="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
+            </svg>
+            Все фильтры
+            {sheetOnlyActive > 0 && <span className="grid min-w-5 place-items-center rounded-full bg-brand-600 px-1.5 text-xs font-semibold text-white">{sheetOnlyActive}</span>}
+          </button>
         </div>
 
+        <div className="mb-3 lg:hidden">
+          <button type="button" className="filter-btn w-full justify-center" onClick={() => setSheetOpen(true)}>
+            <svg aria-hidden viewBox="0 0 20 20" className="size-4">
+              <path d="M3 6h8M15 6h2M3 14h2M9 14h8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              <circle cx="13" cy="6" r="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
+              <circle cx="7" cy="14" r="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
+            </svg>
+            Фильтры
+            {activeCount > 0 && <span className="grid min-w-5 place-items-center rounded-full bg-brand-600 px-1.5 text-xs font-semibold text-white">{activeCount}</span>}
+          </button>
+        </div>
+
+        {chips.length > 0 && (
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            {chips.map((c) => (
+              <span key={c.full} className="inline-flex h-8 items-center gap-1 rounded-lg bg-brand-50 pl-3 pr-1 text-sm text-brand-700" title={c.full} data-testid="filter-chip">
+                {c.label}
+                <button aria-label={`Снять фильтр «${c.full}»`} onClick={c.remove} className="grid size-6 place-items-center rounded-md text-brand-700/70 hover:bg-brand-100 hover:text-brand-700">
+                  <svg aria-hidden viewBox="0 0 12 12" className="size-3"><path d="m3 3 6 6M9 3 3 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
+                </button>
+              </span>
+            ))}
+            <button className="h-8 px-2 text-sm text-slate-500 hover:text-slate-900" onClick={resetAll} data-testid="reset-all">Сбросить</button>
+          </div>
+        )}
+        {!chips.length && params.q && (
+          <div className="mb-3">
+            <button className="h-8 text-sm text-slate-500 hover:text-slate-900" onClick={resetAll} data-testid="reset-all">Очистить поиск</button>
+          </div>
+        )}
+
+        {props.saved.length > 0 && (
+          <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <span className="text-slate-500">Подборки:</span>
+            {props.saved.map((s) => (
+              <Link key={s.id} className="link" href={`/?${s.query}`} data-testid="saved-selection-link">{s.name}</Link>
+            ))}
+          </div>
+        )}
+
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <span className="text-sm text-slate-700" data-testid="total">
-            Найдено проектов: <b>{props.total}</b>
+          <span className="text-[15px] text-slate-600" data-testid="total">
+            Найдено <b className="font-semibold text-slate-900">{props.total}</b> {plural(props.total, "проект", "проекта", "проектов")}
           </span>
-          {pending && <span className="muted">Обновляю…</span>}
+          {pending && <span className="muted" aria-live="polite">Обновляю…</span>}
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <select className="input w-auto" value={params.sort} onChange={(e) => go({ sort: e.target.value as SearchParams["sort"] })} aria-label="Сортировка">
               {params.q.trim() && <option value="relevance">По совпадению</option>}
@@ -451,6 +501,24 @@ export default function ProjectsBrowser(props: Props) {
           </nav>
         )}
       </section>
+
+      <Sheet
+        open={sheetOpen}
+        onClose={closeSheet}
+        title="Все фильтры"
+        footer={
+          <>
+            {activeCount > 0 && (
+              <button type="button" className="btn min-h-11" onClick={resetAll}>Сбросить</button>
+            )}
+            <button type="button" className="btn-primary min-h-11 flex-1" onClick={closeSheet}>
+              {pending ? "Обновляю…" : `Показать ${props.total} ${plural(props.total, "проект", "проекта", "проектов")}`}
+            </button>
+          </>
+        }
+      >
+        {sheetSections}
+      </Sheet>
 
       {exportOpen && (
         <ExportDialog

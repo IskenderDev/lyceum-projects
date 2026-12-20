@@ -86,18 +86,26 @@ test("Сценарий 4: ИИ «что-нибудь для фермеров» �
 
 test("Сценарий 5: Экология + Хакатон + 2025–2026 дают пересечение, счётчики обновляются", async ({ page }) => {
   await login(page, "masterA");
+  // «Тип проекта» живёт в шторке «Все фильтры», «Тематика» и год в кнопках над результатами.
+  await page.getByTestId("more-filters").click();
   const before = Number(await page.getByTestId("count-type-Хакатон").textContent());
+  await page.keyboard.press("Escape");
+  await page.getByTestId("facet-btn-topic").click();
   await page.getByTestId("opt-topic-Экология и охрана природы").click();
   await page.waitForURL(/topic=/);
+  await page.keyboard.press("Escape");
+  await page.getByTestId("more-filters").click();
   const afterTopic = Number(await page.getByTestId("count-type-Хакатон").textContent());
   expect(afterTopic).toBeLessThan(before);
   expect(afterTopic).toBe(3); // Чистый двор, ЭкоКвест, Воздух Бишкека
   await page.getByTestId("opt-type-Хакатон").click();
   await page.waitForURL(/type=/);
-  await page.getByTestId("year-from").selectOption("2025");
-  await page.waitForURL(/yfrom=2025/);
-  await page.getByTestId("year-to").selectOption("2025");
-  await page.waitForURL(/yto=2025/);
+  await page.keyboard.press("Escape");
+  // Один клик по году выбирает ровно этот учебный год.
+  await page.getByTestId("facet-btn-year").click();
+  await page.getByTestId("year-2025").click();
+  await page.waitForURL(/yfrom=2025.*yto=2025/);
+  await page.keyboard.press("Escape");
   const t = await titles(page);
   expect(t.sort()).toEqual(["Чистый двор", "ЭкоКвест для школьников"].sort());
   await expect(page.getByTestId("total")).toContainText("2");
@@ -111,10 +119,13 @@ test("Сценарий 5: Экология + Хакатон + 2025–2026 даю
 
 test("Сценарий 6: ссылка с фильтрами у другого мастера показывает тот же список, подборка открывается в один клик", async ({ page, browser }) => {
   await login(page, "masterA");
+  await page.getByTestId("facet-btn-topic").click();
   await page.getByTestId("opt-topic-Сельское хозяйство и животноводство").click();
   await page.waitForURL(/topic=/);
+  await page.getByTestId("facet-btn-aud").click();
   await page.getByTestId("opt-aud-Фермеры").click();
   await page.waitForURL(/aud=/);
+  await page.keyboard.press("Escape");
   const url = page.url();
   const listA = (await titles(page)).sort();
   expect(listA.length).toBeGreaterThan(1);
@@ -254,8 +265,10 @@ test("Сценарий 10: архив — проект пропадает, на�
   await page.goto("/");
   await search(page, "Шаг за шагом");
   expect(await titles(page)).not.toContain("Шаг за шагом");
+  await page.getByTestId("more-filters").click();
   await page.getByTestId("show-archive").click();
   await page.waitForURL(/archive=1/);
+  await page.keyboard.press("Escape");
   expect(await titles(page)).toContain("Шаг за шагом");
 
   await page.goto(`/projects/${id}`);
